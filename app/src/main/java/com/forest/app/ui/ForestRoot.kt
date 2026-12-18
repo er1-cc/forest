@@ -3,30 +3,38 @@ package com.forest.app.ui
 import android.Manifest
 import android.content.Context
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +49,7 @@ import com.forest.app.data.LocaleHelper
 import com.forest.app.domain.DeepLinks
 import com.forest.app.domain.ForestDeepLink
 import com.forest.app.reminders.NotificationHelper
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class CalendarRequest(
@@ -81,6 +90,9 @@ fun ForestRoot(
     var newTaskNonce by remember { mutableStateOf<Long?>(null) }
     var noteRequestId by remember { mutableStateOf<Long?>(null) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val openMenu: () -> Unit = { scope.launch { drawerState.open() } }
 
     LaunchedEffect(deepLink, events, tasks) {
         val link = deepLink ?: return@LaunchedEffect
@@ -196,97 +208,147 @@ fun ForestRoot(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                bottomBar = {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        ForestTab.entries.forEachIndexed { index, item ->
-                            NavigationBarItem(
-                                selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(item.iconRes),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(item.labelRes),
-                                        maxLines = 1
+            BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = true,
+                drawerContent = {
+                    ModalDrawerSheet(
+                        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Column(modifier = Modifier.padding(top = 16.dp)) {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 16.dp, bottom = 16.dp)
+                            )
+                            ForestTab.entries.forEachIndexed { index, item ->
+                                NavigationDrawerItem(
+                                    label = { Text(stringResource(item.labelRes)) },
+                                    selected = selectedTab == index,
+                                    onClick = {
+                                        selectedTab = index
+                                        if (item == ForestTab.Calendar) {
+                                            calendarRequest = CalendarRequest(id = System.nanoTime())
+                                        }
+                                        scope.launch { drawerState.close() }
+                                    },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(item.iconRes),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    },
+                                    colors = NavigationDrawerItemDefaults.colors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                                )
+                                if (item == ForestTab.Calendar) {
+                                    NavigationDrawerItem(
+                                        label = { Text(stringResource(R.string.calendar_view_agenda)) },
+                                        selected = false,
+                                        onClick = {
+                                            selectedTab = ForestTab.Calendar.ordinal
+                                            calendarRequest = CalendarRequest(
+                                                id = System.nanoTime(),
+                                                agenda = true
+                                            )
+                                            scope.launch { drawerState.close() }
+                                        },
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_reminder),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        },
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                                     )
                                 }
-                            )
+                            }
                         }
                     }
                 }
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .statusBarsPadding()
-                        .imePadding()
-                ) {
-                    when (ForestTab.entries[selectedTab]) {
-                        ForestTab.Calendar -> CalendarScreen(
-                            viewModel = viewModel,
-                            events = events.orEmpty(),
-                            tasks = tasks.orEmpty(),
-                            holidayPrefs = holidayPrefs,
-                            settings = settings,
-                            request = calendarRequest,
-                            onRequestConsumed = { calendarRequest = null },
-                            onOpenSearch = { showSearch = true },
-                            modifier = Modifier.fillMaxSize()
-                        )
+            ) {
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
+                ) { innerPadding ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .imePadding()
+                    ) {
+                        when (ForestTab.entries[selectedTab]) {
+                            ForestTab.Calendar -> CalendarScreen(
+                                viewModel = viewModel,
+                                events = events.orEmpty(),
+                                tasks = tasks.orEmpty(),
+                                holidayPrefs = holidayPrefs,
+                                settings = settings,
+                                request = calendarRequest,
+                                onRequestConsumed = { calendarRequest = null },
+                                onOpenSearch = { showSearch = true },
+                                onOpenMenu = openMenu,
+                                modifier = Modifier.fillMaxSize()
+                            )
 
-                        ForestTab.Reminders -> RemindersScreen(
-                            viewModel = viewModel,
-                            tasks = tasks.orEmpty(),
-                            settings = settings,
-                            requestTaskId = taskRequestId,
-                            newTaskNonce = newTaskNonce,
-                            onRequestConsumed = {
-                                taskRequestId = null
-                                newTaskNonce = null
-                            },
-                            onOpenSearch = { showSearch = true },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                            ForestTab.Reminders -> RemindersScreen(
+                                viewModel = viewModel,
+                                tasks = tasks.orEmpty(),
+                                settings = settings,
+                                requestTaskId = taskRequestId,
+                                newTaskNonce = newTaskNonce,
+                                onRequestConsumed = {
+                                    taskRequestId = null
+                                    newTaskNonce = null
+                                },
+                                onOpenSearch = { showSearch = true },
+                                onOpenMenu = openMenu,
+                                modifier = Modifier.fillMaxSize()
+                            )
 
-                        ForestTab.Notes -> NotesScreen(
-                            viewModel = viewModel,
-                            notes = notes,
-                            requestNoteId = noteRequestId,
-                            onRequestConsumed = { noteRequestId = null },
-                            onOpenDay = { date ->
-                                selectedTab = ForestTab.Calendar.ordinal
-                                calendarRequest = CalendarRequest(
-                                    id = System.nanoTime(),
-                                    date = date.toString()
-                                )
-                            },
-                            onOpenSearch = { showSearch = true },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                            ForestTab.Notes -> NotesScreen(
+                                viewModel = viewModel,
+                                notes = notes,
+                                requestNoteId = noteRequestId,
+                                onRequestConsumed = { noteRequestId = null },
+                                onOpenDay = { date ->
+                                    selectedTab = ForestTab.Calendar.ordinal
+                                    calendarRequest = CalendarRequest(
+                                        id = System.nanoTime(),
+                                        date = date.toString()
+                                    )
+                                },
+                                onOpenSearch = { showSearch = true },
+                                onOpenMenu = openMenu,
+                                modifier = Modifier.fillMaxSize()
+                            )
 
-                        ForestTab.Settings -> SettingsScreen(
-                            viewModel = viewModel,
-                            settings = settings,
-                            onLanguageSelected = { tag ->
-                                if (tag != settings.language) {
-                                    LocaleHelper.setLanguage(context.applicationContext, tag)
-                                    viewModel.persistLanguage(tag)
-                                    activity?.recreate()
-                                }
-                            },
-                            onDataRestored = { activity?.recreate() },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                            ForestTab.Settings -> SettingsScreen(
+                                viewModel = viewModel,
+                                settings = settings,
+                                onLanguageSelected = { tag ->
+                                    if (tag != settings.language) {
+                                        LocaleHelper.setLanguage(context.applicationContext, tag)
+                                        viewModel.persistLanguage(tag)
+                                        activity?.recreate()
+                                    }
+                                },
+                                onDataRestored = { activity?.recreate() },
+                                onOpenMenu = openMenu,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }

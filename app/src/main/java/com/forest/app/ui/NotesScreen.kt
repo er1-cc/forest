@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -87,6 +88,7 @@ fun NotesScreen(
     onRequestConsumed: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var editingNoteId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -148,6 +150,12 @@ fun NotesScreen(
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onOpenMenu) {
+                        Icon(
+                            imageVector = Icons.Default.Menu,
+                            contentDescription = stringResource(R.string.menu_open_desc)
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.nav_notes),
                         style = MaterialTheme.typography.headlineLarge,

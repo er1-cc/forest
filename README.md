@@ -4,14 +4,14 @@ Forest is an offline Android app for your calendar, to-dos, reminders and notes.
 
 ## Features
 
-- **Calendar:** month grid and agenda view, selected-day list, multi-day and timed events, simple repeats (every day, week, month or year).
+- **Calendar:** dark rounded day tiles, Sunday in red, holiday tiles and event chips, swipe left or right to change month, day details sheet, agenda view, multi-day and timed events, simple repeats (every day, week, month or year).
 - **Reminders:** dated to-dos with an optional time, done tick, repeats, lists (tags) and per-item reminder times.
 - **Notes:** search, pin, lists (tags), preview with bold, bullets, checkboxes and day links, plus share as text.
 - **Global search:** one search finds events, to-dos, notes and holidays with dates.
 - **Lithuanian days:** 16 public holidays each year from the Labour Code, Article 123 (12 fixed, Easter Sunday and Monday, Mother's Day, Father's Day) and 28 built-in dates in total with selected national commemorative days. Each holiday can have its own reminder settings.
 - **Notifications:** local reminders for events, to-dos and holidays. Each item has a switch, lead times in days or hours, a notification time and "at start" for timed items. Notifications have Done (to-dos) and Snooze 1 h actions. Alarms are restored after reboot, app updates, time, time zone and date changes.
 - **Widgets:** Today (4x2) and Month (4x4). Each widget can be semi-transparent or fully transparent, with auto, light or dark text. The Today widget can show everything, events and holidays, or to-dos only, and has a "+" button for a new to-do. The Month widget can open Today or the Agenda on tap.
-- **Look:** Material You colours on Android 12+ with a Forest fallback, light and dark themes, and wallpaper colour toggle.
+- **Look:** starts in the dark Forest theme with black backgrounds, rounded dark cards and green accents. A side menu opens Calendar, Reminders, Notes and Settings. Light theme and Material You wallpaper colours on Android 12+ are available in Settings.
 - **Quick add:** launcher shortcuts for a new to-do, note or event.
 - **Backup:** export all events, to-dos, notes, holiday settings and app settings to one JSON file, then import it on a new phone.
 

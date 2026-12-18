@@ -19,8 +19,8 @@ private val Context.forestDataStore: DataStore<Preferences> by preferencesDataSt
 
 data class AppSettings(
     val language: String = LocaleHelper.SYSTEM,
-    val theme: String = THEME_SYSTEM,
-    val dynamicColor: Boolean = true,
+    val theme: String = THEME_DARK,
+    val dynamicColor: Boolean = false,
     val defaultOffsets: String = ReminderRules.DEFAULT_OFFSETS,
     val defaultTime: String = ReminderRules.DEFAULT_TIME
 ) {
@@ -49,7 +49,7 @@ class SettingsRepository(private val context: Context) {
             val language = prefs[Keys.language]?.takeIf { it == LocaleHelper.SYSTEM || it == LocaleHelper.ENGLISH || it == LocaleHelper.LITHUANIAN }
                 ?: LocaleHelper.SYSTEM
             val theme = prefs[Keys.theme]?.takeIf { it == AppSettings.THEME_SYSTEM || it == AppSettings.THEME_LIGHT || it == AppSettings.THEME_DARK }
-                ?: AppSettings.THEME_SYSTEM
+                ?: AppSettings.THEME_DARK
             val offsets = prefs[Keys.defaultOffsets]?.takeIf { ReminderRules.decode(it).isNotEmpty() }
                 ?: ReminderRules.DEFAULT_OFFSETS
             val time = prefs[Keys.defaultTime]?.takeIf { runCatching { java.time.LocalTime.parse(it) }.isSuccess }
@@ -57,7 +57,7 @@ class SettingsRepository(private val context: Context) {
             AppSettings(
                 language = language,
                 theme = theme,
-                dynamicColor = prefs[Keys.dynamicColor] ?: true,
+                dynamicColor = prefs[Keys.dynamicColor] ?: false,
                 defaultOffsets = offsets,
                 defaultTime = time
             )
@@ -97,7 +97,7 @@ class SettingsRepository(private val context: Context) {
         } ?: LocaleHelper.SYSTEM
         val theme = settings.theme.takeIf {
             it == AppSettings.THEME_SYSTEM || it == AppSettings.THEME_LIGHT || it == AppSettings.THEME_DARK
-        } ?: AppSettings.THEME_SYSTEM
+        } ?: AppSettings.THEME_DARK
         context.forestDataStore.edit {
             it[Keys.language] = language
             it[Keys.theme] = theme

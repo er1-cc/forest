@@ -268,6 +268,8 @@
     <!-- Month and agenda views -->
     <string name="calendar_view_month">Mėnuo</string>
     <string name="calendar_view_agenda">Darbotvarkė</string>
+    <string name="menu_open_desc">Atidaryti meniu</string>
+    <string name="calendar_day_details_desc">Rodyti šios dienos planus</string>
     <string name="calendar_agenda_empty_title">Artimiausių planų nėra</string>
     <string name="calendar_agenda_empty_body">Per artimiausias 4 savaites nieko nesuplanuota.</string>
 

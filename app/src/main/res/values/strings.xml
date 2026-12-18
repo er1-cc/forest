@@ -258,6 +258,8 @@
     <!-- Month and agenda views -->
     <string name="calendar_view_month">Month</string>
     <string name="calendar_view_agenda">Agenda</string>
+    <string name="menu_open_desc">Open menu</string>
+    <string name="calendar_day_details_desc">Show this day’s plans</string>
     <string name="calendar_agenda_empty_title">No upcoming plans</string>
     <string name="calendar_agenda_empty_body">Nothing is planned for the next 4 weeks.</string>
 

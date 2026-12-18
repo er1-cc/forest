@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
@@ -62,6 +63,7 @@ fun RemindersScreen(
     newTaskNonce: Long?,
     onRequestConsumed: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val today = rememberToday()
@@ -112,6 +114,12 @@ fun RemindersScreen(
             item {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onOpenMenu) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.menu_open_desc)
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.nav_reminders),
                             style = MaterialTheme.typography.headlineLarge,
