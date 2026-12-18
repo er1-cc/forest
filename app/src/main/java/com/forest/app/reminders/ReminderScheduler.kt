@@ -6,12 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.forest.app.data.ForestDatabase
-import com.forest.app.data.LocaleHelper
 import com.forest.app.data.SettingsRepository
-import com.forest.app.domain.HolidayKind
 import com.forest.app.domain.Holidays
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.ReminderSpec
+import com.forest.app.domain.RepeatRules
 import com.forest.app.widgets.WidgetUpdater
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +33,7 @@ class ReminderScheduler(context: Context) {
         val now = ZonedDateTime.now()
         val zone = ZoneId.systemDefault()
         val today = now.toLocalDate()
+        val horizon = today.plusDays(REPEAT_HORIZON_DAYS)
         val db = ForestDatabase.get(appContext)
         val settings = SettingsRepository(appContext).get()
 
@@ -41,16 +41,30 @@ class ReminderScheduler(context: Context) {
             if (!event.notifyEnabled) return@forEach
             val time = event.startLocalTime()
             val allDay = event.allDay || time == null
-            ReminderRules.triggers(
-                date = event.start(),
-                time = time,
-                allDay = allDay,
-                spec = event.reminderSpec(),
-                zone = zone,
-                now = now
-            ).forEach { trigger ->
-                val key = AlarmTarget.Event(event.id, trigger.token).encode()
-                scheduleAlarm(alarmManager, key, trigger.at.toInstant().toEpochMilli())
+            val rule = RepeatRules.normalize(event.repeatRule)
+            val occurrenceDates = if (rule == RepeatRules.NONE) {
+                listOf(event.start())
+            } else {
+                RepeatRules.occurrenceStarts(
+                    start = event.start(),
+                    rule = rule,
+                    from = today,
+                    to = horizon,
+                    limit = REPEAT_OCCURRENCE_LIMIT
+                )
+            }
+            occurrenceDates.forEach { occurrenceDate ->
+                ReminderRules.triggers(
+                    date = occurrenceDate,
+                    time = time,
+                    allDay = allDay,
+                    spec = event.reminderSpec(),
+                    zone = zone,
+                    now = now
+                ).forEach { trigger ->
+                    val key = AlarmTarget.Event(event.id, occurrenceDate, trigger.token).encode()
+                    scheduleAlarm(alarmManager, key, trigger.at.toInstant().toEpochMilli())
+                }
             }
         }
 
@@ -65,7 +79,7 @@ class ReminderScheduler(context: Context) {
                 zone = zone,
                 now = now
             ).forEach { trigger ->
-                val key = AlarmTarget.Task(task.id, trigger.token).encode()
+                val key = AlarmTarget.Task(task.id, task.due(), trigger.token).encode()
                 scheduleAlarm(alarmManager, key, trigger.at.toInstant().toEpochMilli())
             }
         }
@@ -159,11 +173,43 @@ class ReminderScheduler(context: Context) {
     companion object {
         private val syncMutex = Mutex()
         private const val MIDNIGHT_REQUEST_CODE = 0x4D4944 // "MID"
+        private const val REPEAT_HORIZON_DAYS = 120L
+        private const val REPEAT_OCCURRENCE_LIMIT = 8
+        const val SNOOZE_MINUTES = 60L
 
         fun canScheduleExact(context: Context): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
             val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return false
             return alarmManager.canScheduleExactAlarms()
+        }
+
+        /** Sets one extra alarm for a snoozed notification. The original item is not changed. */
+        fun scheduleSnooze(context: Context, alarmKey: String, delayMinutes: Long = SNOOZE_MINUTES) {
+            val appContext = context.applicationContext
+            val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return
+            val triggerAt = System.currentTimeMillis() + delayMinutes * 60_000L
+            val intent = Intent(appContext, ReminderReceiver::class.java).apply {
+                action = NotificationHelper.ACTION_REMINDER
+                putExtra(NotificationHelper.EXTRA_ALARM_KEY, alarmKey)
+                putExtra(ReminderReceiver.EXTRA_SNOOZED, true)
+            }
+            val pending = PendingIntent.getBroadcast(
+                appContext,
+                (alarmKey + "|snooze|" + triggerAt).hashCode(),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            try {
+                if (canScheduleExact(appContext)) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+                } else {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+                }
+            } catch (_: SecurityException) {
+                runCatching {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+                }
+            }
         }
 
         fun scheduleMidnightRefresh(context: Context) {

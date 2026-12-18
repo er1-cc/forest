@@ -87,4 +87,24 @@ class SettingsRepository(private val context: Context) {
             it[Keys.defaultTime] = cleanTime
         }
     }
+
+    suspend fun replaceAll(settings: AppSettings) {
+        val cleanOffsets = ReminderRules.encode(ReminderRules.decode(settings.defaultOffsets))
+            .ifEmpty { ReminderRules.DEFAULT_OFFSETS }
+        val cleanTime = ReminderRules.formatTime(ReminderRules.parseTime(settings.defaultTime))
+        val language = settings.language.takeIf {
+            it == LocaleHelper.SYSTEM || it == LocaleHelper.ENGLISH || it == LocaleHelper.LITHUANIAN
+        } ?: LocaleHelper.SYSTEM
+        val theme = settings.theme.takeIf {
+            it == AppSettings.THEME_SYSTEM || it == AppSettings.THEME_LIGHT || it == AppSettings.THEME_DARK
+        } ?: AppSettings.THEME_SYSTEM
+        context.forestDataStore.edit {
+            it[Keys.language] = language
+            it[Keys.theme] = theme
+            it[Keys.dynamicColor] = settings.dynamicColor
+            it[Keys.defaultOffsets] = cleanOffsets
+            it[Keys.defaultTime] = cleanTime
+        }
+        LocaleHelper.setLanguage(context, language)
+    }
 }

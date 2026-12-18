@@ -157,7 +157,7 @@
     <string name="settings_sources">Švenčių duomenų šaltiniai</string>
     <string name="settings_sources_text">Nedarbo dienos: Darbo kodekso 123 straipsnis (16 nedarbo dienų per metus). Nacionalinės atmintinos dienos: Atmintinų dienų įstatymas (pasirinktos nacionalinės datos). Velykos, Motinos diena ir Tėvo diena kasmet keičia datą.</string>
     <string name="settings_widgets">Pagrindinio ekrano valdikliai</string>
-    <string name="settings_widgets_text">Pridėkite „Forest“ valdiklius iš pagrindinio ekrano valdiklių sąrašo. Nustatymų lange pasirinkite pusiau permatomą arba visiškai permatomą foną.</string>
+    <string name="settings_widgets_text">Pridėkite „Forest“ valdiklius iš pagrindinio ekrano valdiklių sąrašo. Nustatymų lange galite pasirinkti foną, teksto spalvą, ką rodo valdiklis „Šiandien“ ir ką palietus atidaro valdiklis „Mėnuo“.</string>
     <string name="settings_version">„Forest“ %1$s</string>
 
     <!-- Holiday detail -->
@@ -255,4 +255,80 @@
     <string name="holiday_knowledge">Mokslo ir žinių diena</string>
     <string name="holiday_jewish_genocide_remembrance">Lietuvos žydų genocido atminimo diena</string>
     <string name="holiday_armed_forces">Lietuvos kariuomenės diena</string>
+
+    <!-- Repeats -->
+    <string name="repeat_none">Nekartojasi</string>
+    <string name="repeat_daily">Kasdien</string>
+    <string name="repeat_weekly">Kas savaitę</string>
+    <string name="repeat_monthly">Kas mėnesį</string>
+    <string name="repeat_yearly">Kasmet</string>
+    <string name="event_repeat">Kartojimas</string>
+    <string name="reminder_repeat">Kartojimas</string>
+
+    <!-- Month and agenda views -->
+    <string name="calendar_view_month">Mėnuo</string>
+    <string name="calendar_view_agenda">Darbotvarkė</string>
+    <string name="calendar_agenda_empty_title">Artimiausių planų nėra</string>
+    <string name="calendar_agenda_empty_body">Per artimiausias 4 savaites nieko nesuplanuota.</string>
+
+    <!-- Lists for tasks and notes -->
+    <string name="field_tag_label">Sąrašas (neprivaloma)</string>
+    <string name="tag_all">Visi</string>
+
+    <!-- Note editor extras -->
+    <string name="action_preview">Peržiūra</string>
+    <string name="action_edit">Redaguoti</string>
+    <string name="action_share">Bendrinti</string>
+    <string name="action_bold">Paryškinti</string>
+    <string name="action_bullet">Sąrašas</string>
+    <string name="action_checkbox">Žymėti</string>
+    <string name="action_link_day">Diena</string>
+    <string name="notes_preview_empty">Kol kas nėra ką peržiūrėti.</string>
+
+    <!-- Global search -->
+    <string name="search_open_desc">Ieškoti visur</string>
+    <string name="search_hint">Ieškoti visur</string>
+    <string name="search_empty_title">Ieškoti „Forest“</string>
+    <string name="search_empty_body">Raskite įvykius, darbus, pastabas ir šventes.</string>
+    <string name="search_no_results_title">Nieko nerasta</string>
+    <string name="search_no_results_body">Pabandykite kitą žodį.</string>
+    <string name="search_type_event">Įvykis</string>
+    <string name="search_type_task">Darbas</string>
+    <string name="search_type_note">Pastaba</string>
+    <string name="search_type_holiday">Šventė</string>
+
+    <!-- Backup and restore -->
+    <string name="settings_backup">Atsarginė kopija</string>
+    <string name="settings_backup_text">Išsaugokite visus įvykius, darbus, pastabas ir nustatymus viename faile. Įkelkite jį naujame telefone.</string>
+    <string name="settings_backup_export">Išsaugoti kopiją</string>
+    <string name="settings_backup_import">Įkelti kopiją</string>
+    <string name="backup_confirm_title">Atkurti šią kopiją?</string>
+    <string name="backup_confirm_body">Visi dabartiniai įvykiai, darbai, pastabos ir nustatymai bus pakeisti.</string>
+    <string name="backup_success_export">Kopija išsaugota</string>
+    <string name="backup_success_import">Kopija atkurta</string>
+    <string name="backup_error_export">Nepavyko išsaugoti kopijos.</string>
+    <string name="backup_error_import">Nepavyko nuskaityti kopijos failo.</string>
+    <string name="action_restore">Atkurti</string>
+
+    <!-- Notification actions -->
+    <string name="notif_action_done">Atlikta</string>
+    <string name="notif_action_snooze">Atidėti 1 val.</string>
+
+    <!-- Widget options -->
+    <string name="widget_config_today_show">Rodyti valdiklyje</string>
+    <string name="widget_config_show_all">Viską</string>
+    <string name="widget_config_show_events">Įvykius ir šventes</string>
+    <string name="widget_config_show_tasks">Tik darbus</string>
+    <string name="widget_config_month_tap">Atidaryti palietus</string>
+    <string name="widget_config_tap_today">Šiandien</string>
+    <string name="widget_config_tap_agenda">Darbotvarkę</string>
+    <string name="widget_add_desc">Pridėti darbą</string>
+
+    <!-- Launcher shortcuts -->
+    <string name="shortcut_new_task_short">Naujas darbas</string>
+    <string name="shortcut_new_task_long">Pridėti naują darbą</string>
+    <string name="shortcut_new_note_short">Nauja pastaba</string>
+    <string name="shortcut_new_note_long">Parašyti naują pastabą</string>
+    <string name="shortcut_new_event_short">Naujas įvykis</string>
+    <string name="shortcut_new_event_long">Pridėti naują įvykį</string>
 </resources>

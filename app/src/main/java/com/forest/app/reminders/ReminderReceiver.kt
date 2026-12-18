@@ -11,23 +11,68 @@ import com.forest.app.domain.ForestDeepLink
 import com.forest.app.domain.Holidays
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.ReminderSpec
+import com.forest.app.domain.RepeatRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != NotificationHelper.ACTION_REMINDER) return
+        val action = intent.action ?: return
         val key = intent.getStringExtra(NotificationHelper.EXTRA_ALARM_KEY) ?: return
-        val pendingResult = goAsync()
         val appContext = context.applicationContext
+
+        if (action == NotificationHelper.ACTION_NOTIFICATION_SNOOZE) {
+            NotificationHelper.cancel(appContext, key)
+            ReminderScheduler.scheduleSnooze(appContext, key)
+            return
+        }
+        if (action != NotificationHelper.ACTION_REMINDER && action != NotificationHelper.ACTION_NOTIFICATION_DONE) return
+
+        val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                AlarmStore.remove(appContext, key)
-                val target = AlarmTarget.parse(key) ?: return@launch
-                val content = resolveContent(appContext, target) ?: return@launch
-                NotificationHelper.notify(appContext, key, content)
+                when (action) {
+                    NotificationHelper.ACTION_REMINDER -> {
+                        if (!intent.getBooleanExtra(EXTRA_SNOOZED, false)) {
+                            AlarmStore.remove(appContext, key)
+                        }
+                        val target = AlarmTarget.parse(key) ?: return@launch
+                        val content = resolveContent(appContext, target) ?: return@launch
+                        NotificationHelper.notify(appContext, key, content)
+                    }
+
+                    NotificationHelper.ACTION_NOTIFICATION_DONE -> {
+                        val target = AlarmTarget.parse(key)
+                        if (target is AlarmTarget.Task) {
+                            val db = ForestDatabase.get(appContext)
+                            val task = db.taskDao().getById(target.id)
+                            if (task != null && !task.done) {
+                                val now = System.currentTimeMillis()
+                                val rule = RepeatRules.normalize(task.repeatRule)
+                                if (rule == RepeatRules.NONE) {
+                                    db.taskDao().update(
+                                        task.copy(done = true, completedAt = now, updatedAt = now)
+                                    )
+                                } else {
+                                    val next = RepeatRules.advanceTaskDate(task.due(), rule, LocalDate.now())
+                                    db.taskDao().update(
+                                        task.copy(
+                                            dueDate = next.toString(),
+                                            done = false,
+                                            completedAt = null,
+                                            updatedAt = now
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        NotificationHelper.cancel(appContext, key)
+                        ReminderScheduler.refreshAll(appContext)
+                    }
+                }
             } finally {
                 pendingResult.finish()
             }
@@ -41,6 +86,14 @@ class ReminderReceiver : BroadcastReceiver() {
                 val event = db.eventDao().getById(target.id) ?: return null
                 if (!event.notifyEnabled) return null
                 val lead = ReminderRules.decode(event.offsets).firstOrNull { it.token == target.token } ?: return null
+                val occurrenceDate = target.date ?: event.start()
+                val rule = RepeatRules.normalize(event.repeatRule)
+                val validOccurrence = if (rule == RepeatRules.NONE) {
+                    occurrenceDate == event.start()
+                } else {
+                    RepeatRules.occursOn(event.start(), rule, occurrenceDate)
+                }
+                if (!validOccurrence) return null
                 val time = event.startLocalTime()
                 val allDay = event.allDay || time == null
                 NotificationContent(
@@ -48,7 +101,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     title = event.title,
                     lead = lead,
                     allDay = allDay,
-                    date = event.start(),
+                    date = occurrenceDate,
                     time = if (allDay) null else time,
                     destination = ForestDeepLink(dest = DeepLinks.EVENT, id = event.id)
                 )
@@ -57,6 +110,8 @@ class ReminderReceiver : BroadcastReceiver() {
             is AlarmTarget.Task -> {
                 val task = db.taskDao().getById(target.id) ?: return null
                 if (task.done || !task.notifyEnabled) return null
+                val occurrenceDate = target.date ?: task.due()
+                if (occurrenceDate != task.due()) return null
                 val lead = ReminderRules.decode(task.offsets).firstOrNull { it.token == target.token } ?: return null
                 val time = task.dueLocalTime()
                 NotificationContent(
@@ -64,7 +119,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     title = task.title,
                     lead = lead,
                     allDay = time == null,
-                    date = task.due(),
+                    date = occurrenceDate,
                     time = time,
                     isTask = true,
                     destination = ForestDeepLink(dest = DeepLinks.TASK, id = task.id)
@@ -99,5 +154,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 )
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_SNOOZED = "snoozed"
     }
 }

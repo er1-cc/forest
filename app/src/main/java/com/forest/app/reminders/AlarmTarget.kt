@@ -6,12 +6,14 @@ sealed interface AlarmTarget {
     val token: String
     fun encode(): String
 
-    data class Event(val id: Long, override val token: String) : AlarmTarget {
-        override fun encode(): String = "e|$id|$token"
+    data class Event(val id: Long, val date: LocalDate? = null, override val token: String) : AlarmTarget {
+        override fun encode(): String =
+            if (date != null) "e|$id|$date|$token" else "e|$id|$token"
     }
 
-    data class Task(val id: Long, override val token: String) : AlarmTarget {
-        override fun encode(): String = "t|$id|$token"
+    data class Task(val id: Long, val date: LocalDate? = null, override val token: String) : AlarmTarget {
+        override fun encode(): String =
+            if (date != null) "t|$id|$date|$token" else "t|$id|$token"
     }
 
     data class Holiday(val holidayId: String, val date: LocalDate, override val token: String) : AlarmTarget {
@@ -22,17 +24,29 @@ sealed interface AlarmTarget {
         fun parse(raw: String): AlarmTarget? {
             val parts = raw.split('|')
             return when (parts.firstOrNull()) {
-                "e" -> {
-                    if (parts.size != 3) null else {
+                "e" -> when (parts.size) {
+                    3 -> {
                         val id = parts[1].toLongOrNull() ?: return null
-                        Event(id, parts[2])
+                        Event(id, null, parts[2])
                     }
+                    4 -> {
+                        val id = parts[1].toLongOrNull() ?: return null
+                        val date = runCatching { LocalDate.parse(parts[2]) }.getOrNull() ?: return null
+                        Event(id, date, parts[3])
+                    }
+                    else -> null
                 }
-                "t" -> {
-                    if (parts.size != 3) null else {
+                "t" -> when (parts.size) {
+                    3 -> {
                         val id = parts[1].toLongOrNull() ?: return null
-                        Task(id, parts[2])
+                        Task(id, null, parts[2])
                     }
+                    4 -> {
+                        val id = parts[1].toLongOrNull() ?: return null
+                        val date = runCatching { LocalDate.parse(parts[2]) }.getOrNull() ?: return null
+                        Task(id, date, parts[3])
+                    }
+                    else -> null
                 }
                 "h" -> {
                     if (parts.size != 4) null else {

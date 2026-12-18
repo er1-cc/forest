@@ -25,8 +25,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,11 +66,23 @@ import com.forest.app.domain.HolidayOccurrence
 import com.forest.app.domain.Holidays
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.ReminderSpec
+import com.forest.app.domain.RepeatRules
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
+
+private data class DayEvent(val event: EventEntity, val occurrenceStart: LocalDate)
+
+private data class AgendaDay(
+    val date: LocalDate,
+    val holidays: MutableList<HolidayOccurrence> = mutableListOf(),
+    val events: MutableList<DayEvent> = mutableListOf(),
+    val tasks: MutableList<TaskEntity> = mutableListOf()
+)
 
 @Composable
 fun CalendarScreen(
@@ -79,6 +93,7 @@ fun CalendarScreen(
     settings: AppSettings,
     request: CalendarRequest?,
     onRequestConsumed: () -> Unit,
+    onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val today = rememberToday()
@@ -89,6 +104,8 @@ fun CalendarScreen(
     val displayedMonth = runCatching { YearMonth.parse(displayedMonthText) }.getOrDefault(currentMonth)
     var selectedDateText by rememberSaveable { mutableStateOf(today.toString()) }
     val selectedDate = runCatching { LocalDate.parse(selectedDateText) }.getOrDefault(today)
+    var viewMode by rememberSaveable { mutableStateOf("month") }
+    val agendaMode = viewMode == "agenda"
 
     var showEventEditor by remember { mutableStateOf(false) }
     var editingEvent by remember { mutableStateOf<EventEntity?>(null) }
@@ -99,7 +116,7 @@ fun CalendarScreen(
 
     fun openNewEvent() {
         editingEvent = null
-        newEventDate = selectedDate
+        newEventDate = if (agendaMode) today else selectedDate
         showEventEditor = true
     }
 
@@ -122,6 +139,15 @@ fun CalendarScreen(
         if (date != null) {
             displayedMonthText = YearMonth.from(date).toString()
             selectedDateText = date.toString()
+        }
+        if (req.agenda) {
+            viewMode = "agenda"
+        }
+        if (req.openNew) {
+            viewMode = "month"
+            editingEvent = null
+            newEventDate = date ?: selectedDate
+            showEventEditor = true
         }
         if (req.eventId != null) {
             val event = events.firstOrNull { it.id == req.eventId }
@@ -150,11 +176,23 @@ fun CalendarScreen(
     val eventDateSet = remember(events, gridDays.first().toString(), gridDays.last().toString()) {
         val set = mutableSetOf<LocalDate>()
         events.forEach { event ->
-            var day = if (event.start().isBefore(gridStart)) gridStart else event.start()
-            val end = if (event.end().isAfter(gridEnd)) gridEnd else event.end()
-            while (!day.isAfter(end)) {
-                set += day
-                day = day.plusDays(1)
+            val rule = RepeatRules.normalize(event.repeatRule)
+            val duration = ChronoUnit.DAYS.between(event.start(), event.end()).coerceAtLeast(0)
+            val starts = RepeatRules.occurrenceStarts(
+                start = event.start(),
+                rule = rule,
+                from = gridStart.minusDays(duration),
+                to = gridEnd,
+                limit = 500
+            )
+            starts.forEach { occurrenceStart ->
+                var day = if (occurrenceStart.isBefore(gridStart)) gridStart else occurrenceStart
+                val occurrenceEnd = occurrenceStart.plusDays(duration)
+                val end = if (occurrenceEnd.isAfter(gridEnd)) gridEnd else occurrenceEnd
+                while (!day.isAfter(end)) {
+                    set += day
+                    day = day.plusDays(1)
+                }
             }
         }
         set
@@ -164,10 +202,51 @@ fun CalendarScreen(
     }
 
     val dayHolidays = Holidays.onDate(selectedDate)
-    val dayEvents = events.filter { it.spans(selectedDate) }
-        .sortedWith(compareBy({ eventTimeOnDay(it, selectedDate)?.toString() ?: "" }, { it.title.lowercase(locale) }))
+    val dayEvents = events.mapNotNull { event ->
+        val rule = RepeatRules.normalize(event.repeatRule)
+        RepeatRules.occurrenceStartForDay(event.start(), rule, event.end(), selectedDate)
+            ?.let { DayEvent(event, it) }
+    }.sortedWith(
+        compareBy(
+            { eventTime(it.event, selectedDate, it.occurrenceStart)?.toString() ?: "" },
+            { it.event.title.lowercase(locale) }
+        )
+    )
     val dayTasks = tasks.filter { it.due() == selectedDate }
         .sortedWith(compareBy({ it.done }, { it.dueTime ?: "" }, { it.title.lowercase(locale) }))
+
+    val agendaDays = remember(events, tasks, today) {
+        val horizon = today.plusDays(27)
+        val map = sortedMapOf<LocalDate, AgendaDay>()
+        Holidays.occurrences(today, horizon).forEach { occurrence ->
+            map.getOrPut(occurrence.date) { AgendaDay(occurrence.date) }.holidays += occurrence
+        }
+        events.forEach { event ->
+            val rule = RepeatRules.normalize(event.repeatRule)
+            val duration = ChronoUnit.DAYS.between(event.start(), event.end()).coerceAtLeast(0)
+            val starts = RepeatRules.occurrenceStarts(
+                start = event.start(),
+                rule = rule,
+                from = today.minusDays(duration),
+                to = horizon,
+                limit = 400
+            )
+            starts.forEach { occurrenceStart ->
+                var day = if (occurrenceStart.isBefore(today)) today else occurrenceStart
+                val occurrenceEnd = occurrenceStart.plusDays(duration)
+                val end = if (occurrenceEnd.isAfter(horizon)) horizon else occurrenceEnd
+                while (!day.isAfter(end)) {
+                    map.getOrPut(day) { AgendaDay(day) }.events += DayEvent(event, occurrenceStart)
+                    day = day.plusDays(1)
+                }
+            }
+        }
+        tasks.filter { !it.done && !it.due().isBefore(today) && !it.due().isAfter(horizon) }
+            .forEach { task ->
+                map.getOrPut(task.due()) { AgendaDay(task.due()) }.tasks += task
+            }
+        map.values.toList()
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -176,125 +255,235 @@ fun CalendarScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = ForestDates.monthYear(displayedMonth, locale),
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (displayedMonth != currentMonth || selectedDate != today) {
-                        IconButton(onClick = {
-                            displayedMonthText = currentMonth.toString()
-                            selectedDateText = today.toString()
-                        }) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (agendaMode) stringResource(R.string.calendar_view_agenda)
+                            else ForestDates.monthYear(displayedMonth, locale),
+                            style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = onOpenSearch) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_calendar),
-                                contentDescription = stringResource(R.string.calendar_today_desc)
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.search_open_desc)
                             )
                         }
+                        if (!agendaMode && (displayedMonth != currentMonth || selectedDate != today)) {
+                            IconButton(onClick = {
+                                displayedMonthText = currentMonth.toString()
+                                selectedDateText = today.toString()
+                            }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_calendar),
+                                    contentDescription = stringResource(R.string.calendar_today_desc)
+                                )
+                            }
+                        }
+                        if (!agendaMode) {
+                            IconButton(onClick = { moveMonth(displayedMonth.minusMonths(1)) }) {
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowLeft,
+                                    contentDescription = stringResource(R.string.calendar_prev_month)
+                                )
+                            }
+                            IconButton(onClick = { moveMonth(displayedMonth.plusMonths(1)) }) {
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.calendar_next_month)
+                                )
+                            }
+                        }
                     }
-                    IconButton(onClick = { moveMonth(displayedMonth.minusMonths(1)) }) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowLeft,
-                            contentDescription = stringResource(R.string.calendar_prev_month)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !agendaMode,
+                            onClick = { viewMode = "month" },
+                            label = { Text(stringResource(R.string.calendar_view_month)) },
+                            leadingIcon = if (!agendaMode) {
+                                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            } else null
                         )
-                    }
-                    IconButton(onClick = { moveMonth(displayedMonth.plusMonths(1)) }) {
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.calendar_next_month)
+                        FilterChip(
+                            selected = agendaMode,
+                            onClick = { viewMode = "agenda" },
+                            label = { Text(stringResource(R.string.calendar_view_agenda)) },
+                            leadingIcon = if (agendaMode) {
+                                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            } else null
                         )
                     }
                 }
             }
 
-            item {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    for (offset in 0..6) {
-                        val weekday = DayOfWeek.of(offset + 1)
-                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            if (agendaMode) {
+                if (agendaDays.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            iconRes = R.drawable.ic_calendar,
+                            title = stringResource(R.string.calendar_agenda_empty_title),
+                            body = stringResource(R.string.calendar_agenda_empty_body)
+                        )
+                    }
+                } else {
+                    agendaDays.forEach { day ->
+                        item(key = "agenda-header-${day.date}") {
+                            val relative = when (day.date) {
+                                today -> stringResource(R.string.action_today)
+                                today.plusDays(1) -> stringResource(R.string.widget_tomorrow)
+                                else -> null
+                            }
+                            val dateLabel = ForestDates.fullDate(
+                                date = day.date,
+                                locale = locale,
+                                includeYear = day.date.year != today.year,
+                                includeWeekday = true
+                            )
                             Text(
-                                text = ForestDates.weekdayNarrow(weekday, locale).uppercase(locale),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = if (relative != null) "$relative · $dateLabel" else dateLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp, start = 4.dp)
+                            )
+                        }
+                        items(day.holidays, key = { "agenda-holiday-${day.date}-${it.holiday.id}" }) { occurrence ->
+                            val pref = holidayPrefs[occurrence.holiday.id]
+                            val spec = pref?.reminderSpec() ?: ReminderSpec(true, settings.defaultOffsets, settings.defaultTime)
+                            HolidayCard(
+                                occurrence = occurrence,
+                                notificationsEnabled = spec.enabled,
+                                onClick = {
+                                    detailHolidayId = occurrence.holiday.id
+                                    detailHolidayDate = occurrence.date.toString()
+                                }
+                            )
+                        }
+                        items(
+                            day.events.sortedWith(
+                                compareBy(
+                                    { eventTime(it.event, day.date, it.occurrenceStart)?.toString() ?: "" },
+                                    { it.event.title.lowercase(locale) }
+                                )
+                            ),
+                            key = { "agenda-event-${day.date}-${it.event.id}" }
+                        ) { item ->
+                            EventCard(
+                                event = item.event,
+                                day = day.date,
+                                occurrenceStart = item.occurrenceStart,
+                                today = today,
+                                locale = locale,
+                                onClick = {
+                                    editingEvent = item.event
+                                    showEventEditor = true
+                                }
+                            )
+                        }
+                        items(
+                            day.tasks.sortedWith(
+                                compareBy({ it.dueTime ?: "" }, { it.title.lowercase(locale) })
+                            ),
+                            key = { "agenda-task-${day.date}-${it.id}" }
+                        ) { task ->
+                            TaskCard(
+                                task = task,
+                                locale = locale,
+                                onToggle = { done -> viewModel.setTaskDone(task, done) },
+                                onClick = { editingTask = task }
                             )
                         }
                     }
                 }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    for (row in 0..5) {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            for (column in 0..6) {
-                                val date = gridDays[row * 7 + column]
-                                DayCell(
-                                    date = date,
-                                    inMonth = YearMonth.from(date) == displayedMonth,
-                                    isToday = date == today,
-                                    isSelected = date == selectedDate,
-                                    holiday = holidaysByDate[date],
-                                    hasEvent = date in eventDateSet,
-                                    hasTask = date in taskDateSet,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = {
-                                        selectedDateText = date.toString()
-                                        if (YearMonth.from(date) != displayedMonth) {
-                                            displayedMonthText = YearMonth.from(date).toString()
-                                        }
-                                    }
+            } else {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        for (offset in 0..6) {
+                            val weekday = DayOfWeek.of(offset + 1)
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = ForestDates.weekdayNarrow(weekday, locale).uppercase(locale),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
                     }
                 }
-            }
 
-            item {
-                SelectedDayCard(date = selectedDate, today = today, locale = locale)
-            }
-
-            if (dayHolidays.isEmpty() && dayEvents.isEmpty() && dayTasks.isEmpty()) {
                 item {
-                    EmptyStateCard(
-                        iconRes = R.drawable.ic_tree,
-                        title = stringResource(R.string.calendar_no_plans_title),
-                        body = stringResource(R.string.calendar_no_plans_body)
-                    )
-                }
-            } else {
-                items(dayHolidays, key = { "holiday-${it.holiday.id}" }) { occurrence ->
-                    val pref = holidayPrefs[occurrence.holiday.id]
-                    val spec = pref?.reminderSpec() ?: ReminderSpec(true, settings.defaultOffsets, settings.defaultTime)
-                    HolidayCard(
-                        occurrence = occurrence,
-                        notificationsEnabled = spec.enabled,
-                        onClick = {
-                            detailHolidayId = occurrence.holiday.id
-                            detailHolidayDate = occurrence.date.toString()
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        for (row in 0..5) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                for (column in 0..6) {
+                                    val date = gridDays[row * 7 + column]
+                                    DayCell(
+                                        date = date,
+                                        inMonth = YearMonth.from(date) == displayedMonth,
+                                        isToday = date == today,
+                                        isSelected = date == selectedDate,
+                                        holiday = holidaysByDate[date],
+                                        hasEvent = date in eventDateSet,
+                                        hasTask = date in taskDateSet,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            selectedDateText = date.toString()
+                                            if (YearMonth.from(date) != displayedMonth) {
+                                                displayedMonthText = YearMonth.from(date).toString()
+                                            }
+                                        }
+                                    )
+                                }
+                            }
                         }
-                    )
+                    }
                 }
-                items(dayEvents, key = { "event-${it.id}" }) { event ->
-                    EventCard(
-                        event = event,
-                        selectedDate = selectedDate,
-                        today = today,
-                        locale = locale,
-                        onClick = {
-                            editingEvent = event
-                            showEventEditor = true
-                        }
-                    )
+
+                item {
+                    SelectedDayCard(date = selectedDate, today = today, locale = locale)
                 }
-                items(dayTasks, key = { "task-${it.id}" }) { task ->
-                    TaskCard(
-                        task = task,
-                        locale = locale,
-                        onToggle = { done -> viewModel.setTaskDone(task, done) },
-                        onClick = { editingTask = task }
-                    )
+
+                if (dayHolidays.isEmpty() && dayEvents.isEmpty() && dayTasks.isEmpty()) {
+                    item {
+                        EmptyStateCard(
+                            iconRes = R.drawable.ic_tree,
+                            title = stringResource(R.string.calendar_no_plans_title),
+                            body = stringResource(R.string.calendar_no_plans_body)
+                        )
+                    }
+                } else {
+                    items(dayHolidays, key = { "holiday-${it.holiday.id}" }) { occurrence ->
+                        val pref = holidayPrefs[occurrence.holiday.id]
+                        val spec = pref?.reminderSpec() ?: ReminderSpec(true, settings.defaultOffsets, settings.defaultTime)
+                        HolidayCard(
+                            occurrence = occurrence,
+                            notificationsEnabled = spec.enabled,
+                            onClick = {
+                                detailHolidayId = occurrence.holiday.id
+                                detailHolidayDate = occurrence.date.toString()
+                            }
+                        )
+                    }
+                    items(dayEvents, key = { "event-${it.event.id}" }) { item ->
+                        EventCard(
+                            event = item.event,
+                            day = selectedDate,
+                            occurrenceStart = item.occurrenceStart,
+                            today = today,
+                            locale = locale,
+                            onClick = {
+                                editingEvent = item.event
+                                showEventEditor = true
+                            }
+                        )
+                    }
+                    items(dayTasks, key = { "task-${it.id}" }) { task ->
+                        TaskCard(
+                            task = task,
+                            locale = locale,
+                            onToggle = { done -> viewModel.setTaskDone(task, done) },
+                            onClick = { editingTask = task }
+                        )
+                    }
                 }
             }
         }
@@ -576,12 +765,16 @@ private fun HolidayCard(
 @Composable
 private fun EventCard(
     event: EventEntity,
-    selectedDate: LocalDate,
+    day: LocalDate,
+    occurrenceStart: LocalDate,
     today: LocalDate,
     locale: Locale,
     onClick: () -> Unit
 ) {
-    val time = eventTimeOnDay(event, selectedDate)
+    val time = eventTime(event, day, occurrenceStart)
+    val repeat = RepeatRules.normalize(event.repeatRule)
+    val duration = ChronoUnit.DAYS.between(event.start(), event.end()).coerceAtLeast(0)
+    val occurrenceEnd = occurrenceStart.plusDays(duration)
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
@@ -626,15 +819,23 @@ private fun EventCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (!event.end().isEqual(event.start())) {
+                if (!occurrenceEnd.isEqual(occurrenceStart)) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = stringResource(
                             R.string.calendar_until,
-                            ForestDates.shortDate(event.end(), locale, includeYear = event.end().year != today.year)
+                            ForestDates.shortDate(occurrenceEnd, locale, includeYear = occurrenceEnd.year != today.year)
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
+                if (repeat != RepeatRules.NONE) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = repeatLabel(repeat),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -649,6 +850,7 @@ private fun TaskCard(
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
+    val repeat = RepeatRules.normalize(task.repeatRule)
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
@@ -685,6 +887,22 @@ private fun TaskCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                if (task.tag.isNotBlank() || repeat != RepeatRules.NONE) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (task.tag.isNotBlank()) TagBadge(task.tag)
+                        if (repeat != RepeatRules.NONE) {
+                            Text(
+                                text = repeatLabel(repeat),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
             }
             if (task.notifyEnabled && !task.done) {
                 Icon(
@@ -698,8 +916,19 @@ private fun TaskCard(
     }
 }
 
-fun eventTimeOnDay(event: EventEntity, day: LocalDate): java.time.LocalTime? {
+private fun eventTime(event: EventEntity, day: LocalDate, occurrenceStart: LocalDate): LocalTime? {
     if (event.allDay) return null
-    if (day != event.start()) return null
+    if (day != occurrenceStart) return null
     return event.startLocalTime()
+}
+
+fun eventTimeOnDay(event: EventEntity, day: LocalDate): LocalTime? {
+    if (event.allDay) return null
+    val occurrenceStart = RepeatRules.occurrenceStartForDay(
+        event.start(),
+        RepeatRules.normalize(event.repeatRule),
+        event.end(),
+        day
+    ) ?: return null
+    return eventTime(event, day, occurrenceStart)
 }

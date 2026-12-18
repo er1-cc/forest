@@ -2,6 +2,8 @@ package com.forest.app.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +61,7 @@ import com.forest.app.R
 import com.forest.app.domain.LeadTime
 import com.forest.app.domain.LeadUnit
 import com.forest.app.domain.ReminderRules
+import com.forest.app.domain.RepeatRules
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -108,6 +111,59 @@ fun leadSummary(
         labels += leadLabel(rule, allDay, atStartLabelRes, onDayLabelRes)
     }
     return labels.joinToString(", ")
+}
+
+@StringRes
+fun repeatLabelRes(rule: String): Int = when (RepeatRules.normalize(rule)) {
+    RepeatRules.DAILY -> R.string.repeat_daily
+    RepeatRules.WEEKLY -> R.string.repeat_weekly
+    RepeatRules.MONTHLY -> R.string.repeat_monthly
+    RepeatRules.YEARLY -> R.string.repeat_yearly
+    else -> R.string.repeat_none
+}
+
+@Composable
+fun repeatLabel(rule: String): String = stringResource(repeatLabelRes(rule))
+
+@Composable
+fun RepeatRuleChips(
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val clean = RepeatRules.normalize(selected)
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        RepeatRules.all.forEach { rule ->
+            FilterChip(
+                selected = clean == rule,
+                onClick = { onSelect(rule) },
+                label = { Text(stringResource(repeatLabelRes(rule))) },
+                leadingIcon = if (clean == rule) {
+                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else null
+            )
+        }
+    }
+}
+
+@Composable
+fun TagBadge(text: String, modifier: Modifier = Modifier) {
+    if (text.isBlank()) return
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.secondaryContainer
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
 }
 
 @Composable

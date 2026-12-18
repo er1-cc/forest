@@ -20,7 +20,6 @@ import com.forest.app.domain.ForestDeepLink
 import com.forest.app.domain.HolidayKind
 import com.forest.app.domain.LeadTime
 import com.forest.app.domain.LeadUnit
-import com.forest.app.domain.ReminderRules
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -45,6 +44,8 @@ data class NotificationContent(
 object NotificationHelper {
     const val CHANNEL_ID = "forest_reminders"
     const val ACTION_REMINDER = "com.forest.app.action.REMINDER"
+    const val ACTION_NOTIFICATION_DONE = "com.forest.app.action.NOTIFICATION_DONE"
+    const val ACTION_NOTIFICATION_SNOOZE = "com.forest.app.action.NOTIFICATION_SNOOZE"
     const val EXTRA_ALARM_KEY = "alarm_key"
 
     fun ensureChannel(context: Context) {
@@ -71,6 +72,10 @@ object NotificationHelper {
             return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         }
         return true
+    }
+
+    fun cancel(context: Context, alarmKey: String) {
+        runCatching { NotificationManagerCompat.from(context).cancel(alarmKey.hashCode()) }
     }
 
     fun buildNotification(context: Context, content: NotificationContent, alarmKey: String): android.app.Notification {
@@ -119,7 +124,7 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        return NotificationCompat.Builder(ctx, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_forest)
             .setContentTitle(content.title)
             .setContentText(body)
@@ -128,8 +133,36 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
             .setContentIntent(tapPendingIntent)
-            .build()
+
+        if (content.kind == NotificationKind.TASK) {
+            val doneIntent = Intent(ctx, ReminderReceiver::class.java).apply {
+                action = ACTION_NOTIFICATION_DONE
+                putExtra(EXTRA_ALARM_KEY, alarmKey)
+            }
+            val donePending = PendingIntent.getBroadcast(
+                ctx,
+                alarmKey.hashCode() * 31 + 1,
+                doneIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(R.drawable.ic_check, res.getString(R.string.notif_action_done), donePending)
+        }
+
+        val snoozeIntent = Intent(ctx, ReminderReceiver::class.java).apply {
+            action = ACTION_NOTIFICATION_SNOOZE
+            putExtra(EXTRA_ALARM_KEY, alarmKey)
+        }
+        val snoozePending = PendingIntent.getBroadcast(
+            ctx,
+            alarmKey.hashCode() * 31 + 2,
+            snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        builder.addAction(R.drawable.ic_snooze, res.getString(R.string.notif_action_snooze), snoozePending)
+
+        return builder.build()
     }
 
     fun notify(context: Context, alarmKey: String, content: NotificationContent) {

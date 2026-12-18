@@ -28,6 +28,9 @@ interface EventDao {
 
     @Delete
     suspend fun delete(event: EventEntity)
+
+    @Query("DELETE FROM events")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -49,12 +52,18 @@ interface TaskDao {
 
     @Delete
     suspend fun delete(task: TaskEntity)
+
+    @Query("DELETE FROM tasks")
+    suspend fun deleteAll()
 }
 
 @Dao
 interface NoteDao {
     @Query("SELECT * FROM notes ORDER BY pinned DESC, updatedAt DESC, id DESC")
     fun observeAll(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes ORDER BY pinned DESC, updatedAt DESC, id DESC")
+    suspend fun getAll(): List<NoteEntity>
 
     @Query("SELECT * FROM notes WHERE id = :id")
     suspend fun getById(id: Long): NoteEntity?
@@ -67,6 +76,9 @@ interface NoteDao {
 
     @Query("DELETE FROM notes WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM notes")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -85,4 +97,7 @@ interface HolidayPrefDao {
 
     @Query("DELETE FROM holiday_prefs WHERE holidayId = :holidayId")
     suspend fun deleteById(holidayId: String)
+
+    @Query("DELETE FROM holiday_prefs")
+    suspend fun deleteAll()
 }

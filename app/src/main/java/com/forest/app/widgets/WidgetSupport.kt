@@ -37,6 +37,7 @@ import com.forest.app.domain.HolidayKind
 import com.forest.app.domain.HolidayOccurrence
 import com.forest.app.domain.Holidays
 import com.forest.app.domain.ReminderRules
+import com.forest.app.domain.RepeatRules
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -44,7 +45,9 @@ import java.util.Locale
 
 data class WidgetStyle(
     val background: String = BACKGROUND_SEMI,
-    val tone: String = TONE_AUTO
+    val tone: String = TONE_AUTO,
+    val todayShow: String = SHOW_ALL,
+    val monthTap: String = TAP_TODAY
 ) {
     companion object {
         const val BACKGROUND_SEMI = "semi"
@@ -52,6 +55,11 @@ data class WidgetStyle(
         const val TONE_AUTO = "auto"
         const val TONE_LIGHT = "light"
         const val TONE_DARK = "dark"
+        const val SHOW_ALL = "all"
+        const val SHOW_EVENTS = "events"
+        const val SHOW_TASKS = "tasks"
+        const val TAP_TODAY = "today"
+        const val TAP_AGENDA = "agenda"
     }
 }
 
@@ -66,13 +74,21 @@ object WidgetStyleStore {
         val tone = prefs.getString("tone_$widgetId", WidgetStyle.TONE_AUTO)
             ?.takeIf { it == WidgetStyle.TONE_AUTO || it == WidgetStyle.TONE_LIGHT || it == WidgetStyle.TONE_DARK }
             ?: WidgetStyle.TONE_AUTO
-        return WidgetStyle(background, tone)
+        val todayShow = prefs.getString("show_$widgetId", WidgetStyle.SHOW_ALL)
+            ?.takeIf { it == WidgetStyle.SHOW_ALL || it == WidgetStyle.SHOW_EVENTS || it == WidgetStyle.SHOW_TASKS }
+            ?: WidgetStyle.SHOW_ALL
+        val monthTap = prefs.getString("tap_$widgetId", WidgetStyle.TAP_TODAY)
+            ?.takeIf { it == WidgetStyle.TAP_TODAY || it == WidgetStyle.TAP_AGENDA }
+            ?: WidgetStyle.TAP_TODAY
+        return WidgetStyle(background, tone, todayShow, monthTap)
     }
 
     fun save(context: Context, widgetId: Int, style: WidgetStyle) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("bg_$widgetId", style.background)
             .putString("tone_$widgetId", style.tone)
+            .putString("show_$widgetId", style.todayShow)
+            .putString("tap_$widgetId", style.monthTap)
             .apply()
     }
 
@@ -80,6 +96,8 @@ object WidgetStyleStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove("bg_$widgetId")
             .remove("tone_$widgetId")
+            .remove("show_$widgetId")
+            .remove("tap_$widgetId")
             .apply()
     }
 }
@@ -289,8 +307,10 @@ object WidgetSupport {
             }
         }
         data.events.forEach { event ->
-            if (event.end().isBefore(today)) return@forEach
-            val date = if (event.start().isBefore(today)) today else event.start()
+            val rule = RepeatRules.normalize(event.repeatRule)
+            val coveringToday = RepeatRules.occurrenceStartForDay(event.start(), rule, event.end(), today)
+            val date = if (coveringToday != null) today else RepeatRules.nextOnOrAfter(event.start(), rule, today)
+            if (date.isBefore(today)) return@forEach
             val better = bestDate == null || date.isBefore(bestDate!!) ||
                 (date == bestDate && 1 < bestPriority)
             if (better) {
@@ -313,10 +333,19 @@ object WidgetSupport {
         val holidays = Holidays.occurrences(gridStart, gridEnd).map { it.date }.toSet()
         val events = mutableSetOf<LocalDate>()
         data.events.forEach { event ->
-            val start = if (event.start().isBefore(gridStart)) gridStart else event.start()
-            val end = if (event.end().isAfter(gridEnd)) gridEnd else event.end()
-            if (!end.isBefore(start)) {
-                var day = start
+            val rule = RepeatRules.normalize(event.repeatRule)
+            val duration = ChronoUnit.DAYS.between(event.start(), event.end()).coerceAtLeast(0)
+            val starts = RepeatRules.occurrenceStarts(
+                start = event.start(),
+                rule = rule,
+                from = gridStart.minusDays(duration),
+                to = gridEnd,
+                limit = 500
+            )
+            starts.forEach { occurrenceStart ->
+                var day = if (occurrenceStart.isBefore(gridStart)) gridStart else occurrenceStart
+                val occurrenceEnd = occurrenceStart.plusDays(duration)
+                val end = if (occurrenceEnd.isAfter(gridEnd)) gridEnd else occurrenceEnd
                 while (!day.isAfter(end)) {
                     events += day
                     day = day.plusDays(1)

@@ -153,7 +153,7 @@
     <string name="settings_sources">Holiday data sources</string>
     <string name="settings_sources_text">Public holidays: Labour Code, Article 123 (16 non-working days each year). National commemorative days: Law on Commemorative Days (selected national dates). Easter Sunday and Monday, Mother’s Day and Father’s Day move each year.</string>
     <string name="settings_widgets">Home-screen widgets</string>
-    <string name="settings_widgets_text">Add Forest widgets from your home screen’s widget picker. Choose semi-transparent or fully transparent in the setup screen.</string>
+    <string name="settings_widgets_text">Add Forest widgets from your home screen’s widget picker. In the setup screen you can choose the background, text colour, what the Today widget shows, and what a tap on the Month widget opens.</string>
     <string name="settings_version">Forest %1$s</string>
 
     <!-- Holiday detail -->
@@ -245,4 +245,80 @@
     <string name="holiday_knowledge">Knowledge Day</string>
     <string name="holiday_jewish_genocide_remembrance">Lithuanian Jewish Genocide Remembrance Day</string>
     <string name="holiday_armed_forces">Lithuanian Armed Forces Day</string>
+
+    <!-- Repeats -->
+    <string name="repeat_none">Does not repeat</string>
+    <string name="repeat_daily">Every day</string>
+    <string name="repeat_weekly">Every week</string>
+    <string name="repeat_monthly">Every month</string>
+    <string name="repeat_yearly">Every year</string>
+    <string name="event_repeat">Repeat</string>
+    <string name="reminder_repeat">Repeat</string>
+
+    <!-- Month and agenda views -->
+    <string name="calendar_view_month">Month</string>
+    <string name="calendar_view_agenda">Agenda</string>
+    <string name="calendar_agenda_empty_title">No upcoming plans</string>
+    <string name="calendar_agenda_empty_body">Nothing is planned for the next 4 weeks.</string>
+
+    <!-- Lists for tasks and notes -->
+    <string name="field_tag_label">List (optional)</string>
+    <string name="tag_all">All</string>
+
+    <!-- Note editor extras -->
+    <string name="action_preview">Preview</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_share">Share</string>
+    <string name="action_bold">Bold</string>
+    <string name="action_bullet">Bullet</string>
+    <string name="action_checkbox">Checkbox</string>
+    <string name="action_link_day">Link day</string>
+    <string name="notes_preview_empty">Nothing to preview yet.</string>
+
+    <!-- Global search -->
+    <string name="search_open_desc">Search everything</string>
+    <string name="search_hint">Search everything</string>
+    <string name="search_empty_title">Search Forest</string>
+    <string name="search_empty_body">Find events, to-dos, notes and holidays.</string>
+    <string name="search_no_results_title">Nothing found</string>
+    <string name="search_no_results_body">Try another word.</string>
+    <string name="search_type_event">Event</string>
+    <string name="search_type_task">To-do</string>
+    <string name="search_type_note">Note</string>
+    <string name="search_type_holiday">Holiday</string>
+
+    <!-- Backup and restore -->
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_text">Save all events, to-dos, notes and settings to one file. Import it on a new phone.</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_import">Import backup</string>
+    <string name="backup_confirm_title">Restore this backup?</string>
+    <string name="backup_confirm_body">This replaces all current events, to-dos, notes and settings.</string>
+    <string name="backup_success_export">Backup saved</string>
+    <string name="backup_success_import">Backup restored</string>
+    <string name="backup_error_export">Could not save the backup.</string>
+    <string name="backup_error_import">Could not read the backup file.</string>
+    <string name="action_restore">Restore</string>
+
+    <!-- Notification actions -->
+    <string name="notif_action_done">Done</string>
+    <string name="notif_action_snooze">Snooze 1 h</string>
+
+    <!-- Widget options -->
+    <string name="widget_config_today_show">Show on widget</string>
+    <string name="widget_config_show_all">Everything</string>
+    <string name="widget_config_show_events">Events and holidays</string>
+    <string name="widget_config_show_tasks">To-dos only</string>
+    <string name="widget_config_month_tap">Open on tap</string>
+    <string name="widget_config_tap_today">Today</string>
+    <string name="widget_config_tap_agenda">Agenda</string>
+    <string name="widget_add_desc">Add a to-do</string>
+
+    <!-- Launcher shortcuts -->
+    <string name="shortcut_new_task_short">New to-do</string>
+    <string name="shortcut_new_task_long">Add a new to-do</string>
+    <string name="shortcut_new_note_short">New note</string>
+    <string name="shortcut_new_note_long">Write a new note</string>
+    <string name="shortcut_new_event_short">New event</string>
+    <string name="shortcut_new_event_long">Add a new event</string>
 </resources>

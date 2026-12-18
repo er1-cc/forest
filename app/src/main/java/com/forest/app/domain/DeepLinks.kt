@@ -14,6 +14,10 @@ object DeepLinks {
     const val EVENT = "event"
     const val TASK = "task"
     const val HOLIDAY = "holiday"
+    const val AGENDA = "agenda"
+    const val NEW_EVENT = "new_event"
+    const val NEW_TASK = "new_task"
+    const val NEW_NOTE = "new_note"
 
     private const val EXTRA_DEST = "forest.dest"
     private const val EXTRA_ID = "forest.id"
@@ -36,4 +40,12 @@ object DeepLinks {
     }
 
     fun day(date: java.time.LocalDate): ForestDeepLink = ForestDeepLink(dest = DAY, date = date.toString())
+
+    fun agenda(): ForestDeepLink = ForestDeepLink(dest = AGENDA)
+
+    fun newTask(): ForestDeepLink = ForestDeepLink(dest = NEW_TASK)
+
+    fun newNote(): ForestDeepLink = ForestDeepLink(dest = NEW_NOTE)
+
+    fun newEvent(): ForestDeepLink = ForestDeepLink(dest = NEW_EVENT)
 }

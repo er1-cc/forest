@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [EventEntity::class, TaskEntity::class, NoteEntity::class, HolidayPrefEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class ForestDatabase : RoomDatabase() {
@@ -20,13 +22,22 @@ abstract class ForestDatabase : RoomDatabase() {
         @Volatile
         private var instance: ForestDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE events ADD COLUMN repeatRule TEXT NOT NULL DEFAULT 'none'")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN repeatRule TEXT NOT NULL DEFAULT 'none'")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN tag TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE notes ADD COLUMN tag TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun get(context: Context): ForestDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     ForestDatabase::class.java,
                     "forest.db"
-                ).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
             }
     }
 }

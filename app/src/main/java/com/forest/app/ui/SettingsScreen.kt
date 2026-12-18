@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,11 +28,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -42,6 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +64,10 @@ import com.forest.app.data.LocaleHelper
 import com.forest.app.domain.ReminderRules
 import com.forest.app.reminders.NotificationHelper
 import com.forest.app.reminders.ReminderScheduler
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 internal tailrec fun Context.findActivity(): ComponentActivity? = when (this) {
     is ComponentActivity -> this
@@ -72,14 +80,65 @@ fun SettingsScreen(
     viewModel: MainViewModel,
     settings: AppSettings,
     onLanguageSelected: (String) -> Unit,
+    onDataRestored: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
     var notificationsAllowed by remember { mutableStateOf(NotificationHelper.canPostNotifications(context)) }
     var exactAllowed by remember { mutableStateOf(ReminderScheduler.canScheduleExact(context)) }
     var showDefaultSheet by remember { mutableStateOf(false) }
+    var pendingImportText by remember { mutableStateOf<String?>(null) }
+    var showImportConfirm by remember { mutableStateOf(false) }
     val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackup { text ->
+                if (text == null) {
+                    Toast.makeText(context, R.string.backup_error_export, Toast.LENGTH_SHORT).show()
+                } else {
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) {
+                            runCatching {
+                                context.contentResolver.openOutputStream(uri)?.use { out ->
+                                    out.write(text.toByteArray(Charsets.UTF_8))
+                                } ?: error("no stream")
+                            }.isSuccess
+                        }
+                        Toast.makeText(
+                            context,
+                            if (ok) R.string.backup_success_export else R.string.backup_error_export,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    }.getOrNull()
+                }
+                if (text == null) {
+                    Toast.makeText(context, R.string.backup_error_import, Toast.LENGTH_SHORT).show()
+                } else {
+                    pendingImportText = text
+                    showImportConfirm = true
+                }
+            }
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -396,6 +455,43 @@ fun SettingsScreen(
             }
         }
 
+        // Backup
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_backup))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_backup_text),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = { exportLauncher.launch("forest-backup-${LocalDate.now()}.json") },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.settings_backup_export))
+                        }
+                        OutlinedButton(
+                            onClick = { importLauncher.launch(arrayOf("*/*")) },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.settings_backup_import))
+                        }
+                    }
+                }
+            }
+        }
+
         // Holiday sources
         item {
             Column(modifier = Modifier.padding(top = 6.dp)) {
@@ -452,6 +548,38 @@ fun SettingsScreen(
             currentTime = settings.defaultTime,
             onDismiss = { showDefaultSheet = false },
             onSave = { offsets, time -> viewModel.setDefaultReminders(offsets, time) }
+        )
+    }
+
+    val pendingText = pendingImportText
+    if (showImportConfirm && pendingText != null) {
+        AlertDialog(
+            onDismissRequest = {
+                showImportConfirm = false
+                pendingImportText = null
+            },
+            title = { Text(stringResource(R.string.backup_confirm_title)) },
+            text = { Text(stringResource(R.string.backup_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showImportConfirm = false
+                    pendingImportText = null
+                    viewModel.importBackup(pendingText) { ok ->
+                        if (ok) {
+                            Toast.makeText(context, R.string.backup_success_import, Toast.LENGTH_SHORT).show()
+                            onDataRestored()
+                        } else {
+                            Toast.makeText(context, R.string.backup_error_import, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }) { Text(stringResource(R.string.action_restore)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showImportConfirm = false
+                    pendingImportText = null
+                }) { Text(stringResource(R.string.action_cancel)) }
+            }
         )
     }
 }

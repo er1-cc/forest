@@ -53,6 +53,7 @@ import com.forest.app.domain.HolidayKind
 import com.forest.app.domain.HolidayOccurrence
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.ReminderSpec
+import com.forest.app.domain.RepeatRules
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
@@ -121,6 +122,7 @@ fun EventEditorSheet(
     var endDate by remember { mutableStateOf(initial?.end() ?: (initial?.start() ?: defaultDate)) }
     var endTimeEnabled by remember { mutableStateOf(initial?.endTime != null) }
     var endTime by remember { mutableStateOf(initial?.endLocalTime() ?: LocalTime.of(10, 0)) }
+    var repeatRule by remember { mutableStateOf(RepeatRules.normalize(initial?.repeatRule)) }
     var notifyEnabled by remember { mutableStateOf(initial?.notifyEnabled ?: true) }
     var offsets by remember { mutableStateOf(initial?.offsets ?: defaultOffsets) }
     var reminderTime by remember { mutableStateOf(initial?.reminderTime ?: defaultTime) }
@@ -246,6 +248,16 @@ fun EventEditorSheet(
                 if (endTimeError) ErrorText(stringResource(R.string.event_end_time_error))
             }
 
+            Text(
+                text = stringResource(R.string.event_repeat),
+                style = MaterialTheme.typography.titleMedium
+            )
+            RepeatRuleChips(
+                selected = repeatRule,
+                onSelect = { repeatRule = it },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             ReminderEditor(
                 enabled = notifyEnabled,
                 onEnabledChange = { notifyEnabled = it },
@@ -296,6 +308,7 @@ fun EventEditorSheet(
                             startTime = if (allDay) null else ReminderRules.formatTime(startTime),
                             endDate = if (multiDay) endDate.toString() else null,
                             endTime = if (!allDay && endTimeEnabled) ReminderRules.formatTime(endTime) else null,
+                            repeatRule = RepeatRules.normalize(repeatRule),
                             notifyEnabled = notifyEnabled && decoded.isNotEmpty(),
                             offsets = cleanOffsets,
                             reminderTime = ReminderRules.formatTime(ReminderRules.parseTime(reminderTime)),
@@ -400,6 +413,8 @@ fun TaskEditorSheet(
     var dueDate by remember { mutableStateOf(initial?.due() ?: defaultDate) }
     var hasTime by remember { mutableStateOf(initial?.dueTime != null) }
     var dueTime by remember { mutableStateOf(initial?.dueLocalTime() ?: LocalTime.of(9, 0)) }
+    var repeatRule by remember { mutableStateOf(RepeatRules.normalize(initial?.repeatRule)) }
+    var tag by remember { mutableStateOf(initial?.tag ?: "") }
     var notifyEnabled by remember { mutableStateOf(initial?.notifyEnabled ?: true) }
     var offsets by remember { mutableStateOf(initial?.offsets ?: "h0") }
     var reminderTime by remember { mutableStateOf(initial?.reminderTime ?: "09:00") }
@@ -478,6 +493,25 @@ fun TaskEditorSheet(
                 onCheckedChange = { hasTime = it }
             )
 
+            Text(
+                text = stringResource(R.string.reminder_repeat),
+                style = MaterialTheme.typography.titleMedium
+            )
+            RepeatRuleChips(
+                selected = repeatRule,
+                onSelect = { repeatRule = it },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = tag,
+                onValueChange = { tag = it },
+                label = { Text(stringResource(R.string.field_tag_label)) },
+                singleLine = true,
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
             ReminderEditor(
                 enabled = notifyEnabled,
                 onEnabledChange = { notifyEnabled = it },
@@ -522,6 +556,8 @@ fun TaskEditorSheet(
                             dueDate = dueDate.toString(),
                             dueTime = if (hasTime) ReminderRules.formatTime(dueTime) else null,
                             done = initial?.done ?: false,
+                            repeatRule = RepeatRules.normalize(repeatRule),
+                            tag = tag.trim(),
                             notifyEnabled = notifyEnabled && decoded.isNotEmpty(),
                             offsets = cleanOffsets,
                             reminderTime = ReminderRules.formatTime(ReminderRules.parseTime(reminderTime)),

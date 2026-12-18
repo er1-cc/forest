@@ -86,6 +86,8 @@ class WidgetConfigActivity : ComponentActivity() {
             ForestTheme(themeMode = settings.theme, dynamicColor = settings.dynamicColor) {
                 WidgetConfigContent(
                     widgetId = widgetId,
+                    isTodayWidget = AppWidgetManager.getInstance(applicationContext)
+                        .getAppWidgetInfo(widgetId)?.provider?.className == TodayWidgetProvider::class.java.name,
                     settings = settings,
                     onCancel = { finish() },
                     onSave = { style -> saveAndFinish(style) }
@@ -110,6 +112,7 @@ class WidgetConfigActivity : ComponentActivity() {
 @Composable
 private fun WidgetConfigContent(
     widgetId: Int,
+    isTodayWidget: Boolean,
     settings: AppSettings,
     onCancel: () -> Unit,
     onSave: (WidgetStyle) -> Unit
@@ -120,7 +123,9 @@ private fun WidgetConfigContent(
     val initialStyle = remember(widgetId) { WidgetStyleStore.get(context, widgetId) }
     var background by remember { mutableStateOf(initialStyle.background) }
     var tone by remember { mutableStateOf(initialStyle.tone) }
-    val style = WidgetStyle(background, tone)
+    var todayShow by remember { mutableStateOf(initialStyle.todayShow) }
+    var monthTap by remember { mutableStateOf(initialStyle.monthTap) }
+    val style = WidgetStyle(background, tone, todayShow, monthTap)
     val palette = remember(background, tone, systemDark, settings.dynamicColor) {
         WidgetSupport.palette(context.applicationContext, style, systemDark, settings.dynamicColor)
     }
@@ -178,6 +183,37 @@ private fun WidgetConfigContent(
                 onSelect = { tone = it }
             )
 
+            if (isTodayWidget) {
+                Text(
+                    text = stringResource(R.string.widget_config_today_show),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+                ChoiceGroup(
+                    options = listOf(
+                        WidgetStyle.SHOW_ALL to R.string.widget_config_show_all,
+                        WidgetStyle.SHOW_EVENTS to R.string.widget_config_show_events,
+                        WidgetStyle.SHOW_TASKS to R.string.widget_config_show_tasks
+                    ),
+                    selected = todayShow,
+                    onSelect = { todayShow = it }
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.widget_config_month_tap),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+                ChoiceGroup(
+                    options = listOf(
+                        WidgetStyle.TAP_TODAY to R.string.widget_config_tap_today,
+                        WidgetStyle.TAP_AGENDA to R.string.widget_config_tap_agenda
+                    ),
+                    selected = monthTap,
+                    onSelect = { monthTap = it }
+                )
+            }
+
             Spacer(Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -189,7 +225,7 @@ private fun WidgetConfigContent(
                     modifier = Modifier.weight(1f)
                 ) { Text(stringResource(R.string.action_cancel)) }
                 Button(
-                    onClick = { onSave(WidgetStyle(background, tone)) },
+                    onClick = { onSave(WidgetStyle(background, tone, todayShow, monthTap)) },
                     shape = RoundedCornerShape(50),
                     modifier = Modifier.weight(1f)
                 ) { Text(stringResource(R.string.action_save)) }

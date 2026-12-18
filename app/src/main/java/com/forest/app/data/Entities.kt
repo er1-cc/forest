@@ -1,8 +1,10 @@
 package com.forest.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.forest.app.domain.ReminderSpec
+import com.forest.app.domain.RepeatRules
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -16,6 +18,7 @@ data class EventEntity(
     val startTime: String? = null,
     val endDate: String? = null,
     val endTime: String? = null,
+    @ColumnInfo(defaultValue = "none") val repeatRule: String = RepeatRules.NONE,
     val notifyEnabled: Boolean = true,
     val offsets: String = "d3,d1",
     val reminderTime: String = "09:00",
@@ -26,7 +29,8 @@ data class EventEntity(
     fun startLocalTime(): LocalTime? = startTime?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
     fun end(): LocalDate = endDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: start()
     fun endLocalTime(): LocalTime? = endTime?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
-    fun spans(date: LocalDate): Boolean = !date.isBefore(start()) && !date.isAfter(end())
+    fun spans(date: LocalDate): Boolean =
+        RepeatRules.spansOn(start(), RepeatRules.normalize(repeatRule), end(), date)
     fun reminderSpec(): ReminderSpec = ReminderSpec(notifyEnabled, offsets, reminderTime)
 }
 
@@ -38,6 +42,8 @@ data class TaskEntity(
     val dueDate: String,
     val dueTime: String? = null,
     val done: Boolean = false,
+    @ColumnInfo(defaultValue = "none") val repeatRule: String = RepeatRules.NONE,
+    @ColumnInfo(defaultValue = "") val tag: String = "",
     val notifyEnabled: Boolean = true,
     val offsets: String = "h0",
     val reminderTime: String = "09:00",
@@ -55,6 +61,7 @@ data class NoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String = "",
     val body: String = "",
+    @ColumnInfo(defaultValue = "") val tag: String = "",
     val pinned: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()

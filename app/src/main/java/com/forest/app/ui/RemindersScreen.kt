@@ -1,5 +1,6 @@
 package com.forest.app.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +15,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +48,8 @@ import com.forest.app.R
 import com.forest.app.data.AppSettings
 import com.forest.app.data.TaskEntity
 import com.forest.app.domain.ForestDates
+import com.forest.app.domain.ReminderRules
+import com.forest.app.domain.RepeatRules
 import java.time.LocalDate
 import java.util.Locale
 
@@ -50,28 +59,47 @@ fun RemindersScreen(
     tasks: List<TaskEntity>,
     settings: AppSettings,
     requestTaskId: Long?,
+    newTaskNonce: Long?,
     onRequestConsumed: () -> Unit,
+    onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val today = rememberToday()
     val locale = currentLocale()
     var showEditor by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
+    var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(requestTaskId) {
-        val id = requestTaskId ?: return@LaunchedEffect
-        val task = tasks.firstOrNull { it.id == id }
-        if (task != null) {
-            editingTask = task
+    LaunchedEffect(requestTaskId, newTaskNonce) {
+        if (requestTaskId != null) {
+            val task = tasks.firstOrNull { it.id == requestTaskId }
+            if (task != null) {
+                editingTask = task
+                showEditor = true
+            }
+            onRequestConsumed()
+        } else if (newTaskNonce != null) {
+            editingTask = null
             showEditor = true
+            onRequestConsumed()
         }
-        onRequestConsumed()
     }
 
-    val openTasks = tasks.filter { !it.done }.sortedWith(
+    val allTags = remember(tasks) {
+        tasks.map { it.tag.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it })
+    }
+    LaunchedEffect(allTags, selectedTag) {
+        if (selectedTag != null && selectedTag !in allTags) selectedTag = null
+    }
+    val visibleTasks = if (selectedTag == null) tasks else tasks.filter { it.tag.trim() == selectedTag }
+
+    val openTasks = visibleTasks.filter { !it.done }.sortedWith(
         compareBy({ it.dueDate }, { it.dueTime ?: "" }, { it.title.lowercase(locale) })
     )
-    val doneTasks = tasks.filter { it.done }.sortedWith(
+    val doneTasks = visibleTasks.filter { it.done }.sortedWith(
         compareByDescending<TaskEntity> { it.completedAt ?: it.updatedAt }.thenBy { it.title.lowercase(locale) }
     )
 
@@ -83,16 +111,55 @@ fun RemindersScreen(
         ) {
             item {
                 Column {
-                    Text(
-                        text = stringResource(R.string.nav_reminders),
-                        style = MaterialTheme.typography.headlineLarge
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.nav_reminders),
+                            style = MaterialTheme.typography.headlineLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = onOpenSearch) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.search_open_desc)
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.reminders_open_count, openTasks.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            if (allTags.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedTag == null,
+                            onClick = { selectedTag = null },
+                            label = { Text(stringResource(R.string.tag_all)) },
+                            leadingIcon = if (selectedTag == null) {
+                                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            } else null
+                        )
+                        allTags.forEach { tag ->
+                            FilterChip(
+                                selected = selectedTag == tag,
+                                onClick = { selectedTag = if (selectedTag == tag) null else tag },
+                                label = { Text(tag) },
+                                leadingIcon = if (selectedTag == tag) {
+                                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                                } else null
+                            )
+                        }
+                    }
                 }
             }
 
@@ -186,6 +253,7 @@ private fun TaskListCard(
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
+    val repeat = RepeatRules.normalize(task.repeatRule)
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
@@ -213,7 +281,7 @@ private fun TaskListCard(
                 )
                 val time = task.dueLocalTime()
                 Text(
-                    text = if (time != null) "$dueText · ${com.forest.app.domain.ReminderRules.formatTime(time)}" else dueText,
+                    text = if (time != null) "$dueText · ${ReminderRules.formatTime(time)}" else dueText,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -226,6 +294,22 @@ private fun TaskListCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+                if (task.tag.isNotBlank() || repeat != RepeatRules.NONE) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (task.tag.isNotBlank()) TagBadge(task.tag)
+                        if (repeat != RepeatRules.NONE) {
+                            Text(
+                                text = repeatLabel(repeat),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
             }
             Spacer(Modifier.width(8.dp))

@@ -102,13 +102,14 @@ class MonthWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.month_title, ForestDates.monthYear(displayedMonth, locale))
             views.setTextColor(R.id.month_title, palette.text)
             val todayLink = DeepLinks.day(today)
+            val tapLink = if (style.monthTap == WidgetStyle.TAP_AGENDA) DeepLinks.agenda() else todayLink
             views.setOnClickPendingIntent(
                 R.id.month_root,
-                WidgetSupport.clickIntent(appContext, widgetId, 1, todayLink)
+                WidgetSupport.clickIntent(appContext, widgetId, 1, tapLink)
             )
             views.setOnClickPendingIntent(
                 R.id.month_title,
-                WidgetSupport.clickIntent(appContext, widgetId, 2, todayLink)
+                WidgetSupport.clickIntent(appContext, widgetId, 2, tapLink)
             )
 
             for (index in 0..6) {
@@ -145,6 +146,10 @@ class MonthWidgetProvider : AppWidgetProvider() {
                 ?: localized.getString(R.string.widget_next_none)
             views.setTextViewText(R.id.month_footer, footer)
             views.setTextColor(R.id.month_footer, palette.muted)
+            views.setOnClickPendingIntent(
+                R.id.month_footer,
+                WidgetSupport.clickIntent(appContext, widgetId, 3, tapLink)
+            )
 
             manager.updateAppWidget(widgetId, views)
         }

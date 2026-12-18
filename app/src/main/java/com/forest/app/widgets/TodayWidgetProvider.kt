@@ -13,6 +13,7 @@ import com.forest.app.domain.DeepLinks
 import com.forest.app.domain.ForestDates
 import com.forest.app.domain.ForestDeepLink
 import com.forest.app.domain.Holidays
+import com.forest.app.domain.RepeatRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -82,44 +83,53 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val today = data.today
             val tomorrow = today.plusDays(1)
             val allDayLabel = localized.getString(R.string.widget_all_day)
+            val includeHolidays = style.todayShow != WidgetStyle.SHOW_TASKS
+            val includeEvents = style.todayShow != WidgetStyle.SHOW_TASKS
+            val includeTasks = style.todayShow != WidgetStyle.SHOW_EVENTS
             val rows = mutableListOf<TodayRow>()
 
             // Holidays first, then events, then to-dos for today.
-            Holidays.onDate(today)
-                .sortedWith(compareBy({ it.holiday.kind.ordinal }, { it.holiday.id }))
-                .forEach { occurrence ->
-                    rows += TodayRow(
-                        text = "$allDayLabel · ${localized.getString(occurrence.holiday.nameRes)}",
-                        dotColor = palette.holiday,
-                        link = ForestDeepLink(
-                            dest = DeepLinks.HOLIDAY,
-                            holidayId = occurrence.holiday.id,
-                            date = today.toString()
+            if (includeHolidays) {
+                Holidays.onDate(today)
+                    .sortedWith(compareBy({ it.holiday.kind.ordinal }, { it.holiday.id }))
+                    .forEach { occurrence ->
+                        rows += TodayRow(
+                            text = "$allDayLabel · ${localized.getString(occurrence.holiday.nameRes)}",
+                            dotColor = palette.holiday,
+                            link = ForestDeepLink(
+                                dest = DeepLinks.HOLIDAY,
+                                holidayId = occurrence.holiday.id,
+                                date = today.toString()
+                            )
                         )
-                    )
-                }
+                    }
+            }
 
-            data.events.filter { it.spans(today) }
-                .sortedWith(compareBy({ eventTimeOnDay(it, today) ?: "" }, { it.title.lowercase(locale) }))
-                .forEach { event ->
-                    val time = eventTimeOnDay(event, today)
-                    rows += TodayRow(
-                        text = "${time?.let { WidgetSupport.formatTime(it) } ?: allDayLabel} · ${event.title}",
-                        dotColor = palette.event,
-                        link = ForestDeepLink(dest = DeepLinks.EVENT, id = event.id)
-                    )
-                }
+            if (includeEvents) {
+                data.events.filter { it.spans(today) }
+                    .sortedWith(compareBy({ eventTimeOnDay(it, today) ?: "" }, { it.title.lowercase(locale) }))
+                    .forEach { event ->
+                        val time = eventTimeOnDay(event, today)
+                        rows += TodayRow(
+                            text = "${time?.let { WidgetSupport.formatTime(it) } ?: allDayLabel} · ${event.title}",
+                            dotColor = palette.event,
+                            link = ForestDeepLink(dest = DeepLinks.EVENT, id = event.id)
+                        )
+                    }
+            }
 
-            data.tasks.filter { !it.done && it.due() == today }
-                .sortedWith(compareBy({ it.dueTime ?: "" }, { it.title.lowercase(locale) }))
-                .forEach { task ->
-                    val label = task.dueLocalTime()?.let { WidgetSupport.formatTime(it) } ?: allDayLabel
-                    rows += TodayRow(
-                        text = "$label · ${task.title}",
-                        dotColor = palette.task,
-                        link = ForestDeepLink(dest = DeepLinks.TASK, id = task.id)
-                    )
-                }
+            if (includeTasks) {
+                data.tasks.filter { !it.done && it.due() == today }
+                    .sortedWith(compareBy({ it.dueTime ?: "" }, { it.title.lowercase(locale) }))
+                    .forEach { task ->
+                        val label = task.dueLocalTime()?.let { WidgetSupport.formatTime(it) } ?: allDayLabel
+                        rows += TodayRow(
+                            text = "$label · ${task.title}",
+                            dotColor = palette.task,
+                            link = ForestDeepLink(dest = DeepLinks.TASK, id = task.id)
+                        )
+                    }
+            }
 
             val todayRows = rows.take(3)
             val finalRows = todayRows.toMutableList()
@@ -128,49 +138,59 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 val horizon = today.plusDays(366)
                 val candidates = mutableListOf<UpcomingCandidate>()
 
-                Holidays.occurrences(tomorrow, horizon).forEach { occurrence ->
-                    candidates += UpcomingCandidate(
-                        date = occurrence.date,
-                        timed = false,
-                        time = "",
-                        order = 0,
-                        title = localized.getString(occurrence.holiday.nameRes),
-                        dotColor = palette.holiday,
-                        link = ForestDeepLink(
-                            dest = DeepLinks.HOLIDAY,
-                            holidayId = occurrence.holiday.id,
-                            date = occurrence.date.toString()
-                        )
-                    )
-                }
-
-                data.events.forEach { event ->
-                    if (event.end().isBefore(tomorrow)) return@forEach
-                    val date = if (event.start().isBefore(tomorrow)) tomorrow else event.start()
-                    val timed = date == event.start() && !event.allDay && event.startLocalTime() != null
-                    candidates += UpcomingCandidate(
-                        date = date,
-                        timed = timed,
-                        time = if (timed) event.startTime ?: "" else "",
-                        order = 1,
-                        title = event.title,
-                        dotColor = palette.event,
-                        link = ForestDeepLink(dest = DeepLinks.EVENT, id = event.id)
-                    )
-                }
-
-                data.tasks.filter { !it.done && !it.due().isBefore(tomorrow) && !it.due().isAfter(horizon) }
-                    .forEach { task ->
+                if (includeHolidays) {
+                    Holidays.occurrences(tomorrow, horizon).forEach { occurrence ->
                         candidates += UpcomingCandidate(
-                            date = task.due(),
-                            timed = task.dueLocalTime() != null,
-                            time = task.dueTime ?: "",
-                            order = 2,
-                            title = task.title,
-                            dotColor = palette.task,
-                            link = ForestDeepLink(dest = DeepLinks.TASK, id = task.id)
+                            date = occurrence.date,
+                            timed = false,
+                            time = "",
+                            order = 0,
+                            title = localized.getString(occurrence.holiday.nameRes),
+                            dotColor = palette.holiday,
+                            link = ForestDeepLink(
+                                dest = DeepLinks.HOLIDAY,
+                                holidayId = occurrence.holiday.id,
+                                date = occurrence.date.toString()
+                            )
                         )
                     }
+                }
+
+                if (includeEvents) {
+                    data.events.forEach { event ->
+                        val rule = RepeatRules.normalize(event.repeatRule)
+                        val covering = RepeatRules.occurrenceStartForDay(event.start(), rule, event.end(), tomorrow)
+                        val nextStart = RepeatRules.nextOnOrAfter(event.start(), rule, tomorrow)
+                        if (covering == null && nextStart.isAfter(horizon)) return@forEach
+                        val date = if (covering != null) tomorrow else nextStart
+                        val occurrenceStart = covering ?: nextStart
+                        val timed = date == occurrenceStart && !event.allDay && event.startLocalTime() != null
+                        candidates += UpcomingCandidate(
+                            date = date,
+                            timed = timed,
+                            time = if (timed) event.startTime ?: "" else "",
+                            order = 1,
+                            title = event.title,
+                            dotColor = palette.event,
+                            link = ForestDeepLink(dest = DeepLinks.EVENT, id = event.id)
+                        )
+                    }
+                }
+
+                if (includeTasks) {
+                    data.tasks.filter { !it.done && !it.due().isBefore(tomorrow) && !it.due().isAfter(horizon) }
+                        .forEach { task ->
+                            candidates += UpcomingCandidate(
+                                date = task.due(),
+                                timed = task.dueLocalTime() != null,
+                                time = task.dueTime ?: "",
+                                order = 2,
+                                title = task.title,
+                                dotColor = palette.task,
+                                link = ForestDeepLink(dest = DeepLinks.TASK, id = task.id)
+                            )
+                        }
+                }
 
                 candidates.sortedWith(
                     compareBy(
@@ -205,6 +225,13 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
             views.setTextViewText(R.id.widget_date, ForestDates.weekdayDate(today, locale))
             views.setTextColor(R.id.widget_date, palette.text)
+            views.setTextViewText(R.id.widget_add, "+")
+            views.setTextColor(R.id.widget_add, palette.text)
+            views.setContentDescription(R.id.widget_add, localized.getString(R.string.widget_add_desc))
+            views.setOnClickPendingIntent(
+                R.id.widget_add,
+                WidgetSupport.clickIntent(appContext, widgetId, 20, DeepLinks.newTask())
+            )
 
             val nextLabel = WidgetSupport.nextUp(localized, data, today)?.first
                 ?: localized.getString(R.string.widget_next_none)
@@ -243,7 +270,13 @@ class TodayWidgetProvider : AppWidgetProvider() {
 
         private fun eventTimeOnDay(event: com.forest.app.data.EventEntity, day: LocalDate): java.time.LocalTime? {
             if (event.allDay) return null
-            if (day != event.start()) return null
+            val occurrenceStart = RepeatRules.occurrenceStartForDay(
+                event.start(),
+                RepeatRules.normalize(event.repeatRule),
+                event.end(),
+                day
+            ) ?: return null
+            if (occurrenceStart != day) return null
             return event.startLocalTime()
         }
     }
