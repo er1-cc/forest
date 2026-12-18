@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Forest</string>
+
+    <!-- Common actions -->
+    <string name="action_ok">Gerai</string>
+    <string name="action_cancel">Atšaukti</string>
+    <string name="action_save">Išsaugoti</string>
+    <string name="action_delete">Ištrinti</string>
+    <string name="action_close">Uždaryti</string>
+    <string name="action_back">Atgal</string>
+    <string name="action_today">Šiandien</string>
+    <string name="action_allow">Leisti</string>
+    <string name="action_not_now">Ne dabar</string>
+    <string name="action_open_settings">Atidaryti nustatymus</string>
+    <string name="action_add">Pridėti</string>
+
+    <!-- Tabs -->
+    <string name="nav_calendar">Kalendorius</string>
+    <string name="nav_reminders">Priminimai</string>
+    <string name="nav_notes">Pastabos</string>
+    <string name="nav_settings">Nustatymai</string>
+
+    <!-- Calendar -->
+    <string name="calendar_add_event">Pridėti įvykį</string>
+    <string name="calendar_today_desc">Eiti į šiandieną</string>
+    <string name="calendar_prev_month">Ankstesnis mėnuo</string>
+    <string name="calendar_next_month">Kitas mėnuo</string>
+    <string name="calendar_no_plans_title">Šią dieną planų nėra</string>
+    <string name="calendar_no_plans_body">Palieskite „Pridėti įvykį“, kad įrašytumėte planą.</string>
+    <string name="calendar_holiday_public_label">Nedarbo diena</string>
+    <string name="calendar_holiday_commemoration_label">Atmintina diena</string>
+    <string name="calendar_until">Iki %1$s</string>
+
+    <!-- Event editor -->
+    <string name="event_new">Naujas įvykis</string>
+    <string name="event_edit">Redaguoti įvykį</string>
+    <string name="event_title_label">Pavadinimas</string>
+    <string name="event_title_error">Įrašykite pavadinimą</string>
+    <string name="event_note_label">Pastaba (neprivaloma)</string>
+    <string name="event_all_day">Visą dieną</string>
+    <string name="event_starts">Pradžia</string>
+    <string name="event_ends_another_day">Baigiasi kitą dieną</string>
+    <string name="event_end_time">Pridėti pabaigos laiką</string>
+    <string name="event_start_date">Pradžios data</string>
+    <string name="event_start_time">Pradžios laikas</string>
+    <string name="event_end_date">Pabaigos data</string>
+    <string name="event_end_time_label">Pabaigos laikas</string>
+    <string name="event_delete_title">Ištrinti šį įvykį?</string>
+    <string name="event_delete_message">Įvykis ir jo priminimai bus pašalinti.</string>
+    <string name="event_end_date_error">Pabaigos data negali būti ankstesnė už pradžios datą.</string>
+    <string name="event_end_time_error">Pabaigos laikas turi būti vėlesnis už pradžios laiką.</string>
+
+    <!-- Reminder controls -->
+    <string name="reminder_notify_me">Priminti</string>
+    <string name="reminder_off">Išjungta</string>
+    <string name="reminder_off_item">Šio įrašo pranešimai išjungti.</string>
+    <string name="reminder_add_timing">Pridėti laiką</string>
+    <string name="reminder_remove_timing">Pašalinti laiką</string>
+    <string name="reminder_notification_time">Pranešimo laikas</string>
+    <string name="reminder_time_hint">Naudojamas priminimams, skaičiuojamiems dienomis.</string>
+    <string name="reminder_at_start">Pradžioje</string>
+    <string name="reminder_on_day">Tą dieną</string>
+    <string name="reminder_on_due_date">Termino dieną</string>
+    <string name="reminder_at_due_time">Termino metu</string>
+    <string name="reminder_add_title">Pridėti priminimo laiką</string>
+    <string name="reminder_unit_days">Dienos</string>
+    <string name="reminder_unit_hours">Valandos</string>
+    <string name="reminder_amount_days">Prieš kiek dienų</string>
+    <string name="reminder_amount_hours">Prieš kiek valandų</string>
+    <string name="reminder_amount_error_days">Įrašykite skaičių nuo 1 iki 365.</string>
+    <string name="reminder_amount_error_hours">Įrašykite skaičių nuo 1 iki 168.</string>
+    <string name="reminder_time_picker_title">Pranešimo laikas</string>
+    <string name="reminder_time_edit_desc">Pakeisti pranešimo laiką</string>
+    <plurals name="days_before">
+        <item quantity="one">Prieš %1$d dieną</item>
+        <item quantity="few">Prieš %1$d dienas</item>
+        <item quantity="many">Prieš %1$d dienų</item>
+        <item quantity="other">Prieš %1$d dienų</item>
+    </plurals>
+    <plurals name="hours_before">
+        <item quantity="one">Prieš %1$d valandą</item>
+        <item quantity="few">Prieš %1$d valandas</item>
+        <item quantity="many">Prieš %1$d valandų</item>
+        <item quantity="other">Prieš %1$d valandų</item>
+    </plurals>
+
+    <!-- Reminders tab -->
+    <string name="reminder_new">Naujas priminimas</string>
+    <string name="reminder_edit">Redaguoti priminimą</string>
+    <string name="reminder_title_label">Pavadinimas</string>
+    <string name="reminder_title_error">Įrašykite pavadinimą</string>
+    <string name="reminder_note_label">Pastaba (neprivaloma)</string>
+    <string name="reminder_due_date">Termino data</string>
+    <string name="reminder_has_time">Pridėti laiką</string>
+    <string name="reminder_due_time">Termino laikas</string>
+    <string name="reminder_delete_title">Ištrinti šį priminimą?</string>
+    <string name="reminder_delete_message">Priminimas ir jo pranešimas bus pašalinti.</string>
+    <string name="reminders_open">Atviri</string>
+    <string name="reminders_done">Atlikti</string>
+    <string name="reminders_empty_title">Nėra ką daryti</string>
+    <string name="reminders_empty_body">Palieskite „Naujas priminimas“, kad pridėtumėte.</string>
+    <string name="reminder_mark_done">Pažymėti kaip atliktą</string>
+    <string name="reminder_mark_open">Pažymėti kaip neatliktą</string>
+    <string name="reminder_done_toggle_desc">Atlikta</string>
+    <string name="reminders_open_count">Atviri: %1$d</string>
+
+    <!-- Notes -->
+    <string name="notes_new">Nauja pastaba</string>
+    <string name="notes_search">Ieškoti pastabų</string>
+    <string name="notes_untitled">Pastaba be pavadinimo</string>
+    <string name="notes_empty_title">Pastabų dar nėra</string>
+    <string name="notes_empty_body">Palieskite „Nauja pastaba“, kad pradėtumėte rašyti.</string>
+    <string name="notes_no_results_title">Pastabų nerasta</string>
+    <string name="notes_no_results_body">Pabandykite kitą paieškos žodį.</string>
+    <string name="notes_title_hint">Pavadinimas</string>
+    <string name="notes_body_hint">Pradėkite rašyti…</string>
+    <string name="notes_pin_desc">Prisegti pastabą</string>
+    <string name="notes_unpin_desc">Atsegti pastabą</string>
+    <string name="notes_delete_title">Ištrinti šią pastabą?</string>
+    <string name="notes_delete_message">Šio veiksmo atšaukti negalima.</string>
+    <string name="notes_back_desc">Grįžti į pastabas</string>
+    <string name="notes_pin_indicator">Prisegta</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Nustatymai</string>
+    <string name="settings_language">Kalba</string>
+    <string name="settings_language_system">Sistemos numatytoji</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_lithuanian">Lietuvių</string>
+    <string name="settings_appearance">Išvaizda</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Šviesi</string>
+    <string name="settings_theme_dark">Tamsi</string>
+    <string name="settings_wallpaper_colours">Ekrano fono spalvos</string>
+    <string name="settings_wallpaper_desc">Naudoti ekrano fono spalvas.</string>
+    <string name="settings_wallpaper_unavailable">Ekrano fono spalvoms reikia „Android 12“ arba naujesnės versijos.</string>
+    <string name="settings_reminders">Numatytieji priminimai</string>
+    <string name="settings_reminders_desc">Naujiems įvykiams ir šventėms, kurių nenustatėte kitaip.</string>
+    <string name="settings_reminders_sheet_title">Numatytieji priminimai</string>
+    <string name="settings_reminders_sheet_help">Nauji įvykiai ir šventės naudoja šiuos nustatymus, kol jų nepakeisite.</string>
+    <string name="settings_lead_times">Priminimų laikas</string>
+    <string name="settings_notifications">Pranešimai</string>
+    <string name="settings_notifications_status">Sistemos pranešimai</string>
+    <string name="settings_notifications_allowed">Leidžiami</string>
+    <string name="settings_notifications_off">Išjungti</string>
+    <string name="settings_notifications_allowed_desc">„Forest“ gali rodyti priminimus šiame telefone.</string>
+    <string name="settings_notifications_off_desc">Priminimai nebus rodomi, kol neleisite pranešimų.</string>
+    <string name="settings_allow_notifications">Leisti pranešimus</string>
+    <string name="settings_exact_status">Tikslus laikas</string>
+    <string name="settings_exact_on">Įjungtas</string>
+    <string name="settings_exact_off">Išjungtas</string>
+    <string name="settings_exact_on_desc">Priminimai gali pasirodyti nustatytu laiku.</string>
+    <string name="settings_exact_off_desc">Priminimai veiks, bet gali pasirodyti vėliau.</string>
+    <string name="settings_exact_button">Leisti tikslų laiką</string>
+    <string name="settings_sources">Švenčių duomenų šaltiniai</string>
+    <string name="settings_sources_text">Nedarbo dienos: Darbo kodekso 123 straipsnis (16 nedarbo dienų per metus). Nacionalinės atmintinos dienos: Atmintinų dienų įstatymas (pasirinktos nacionalinės datos). Velykos, Motinos diena ir Tėvo diena kasmet keičia datą.</string>
+    <string name="settings_widgets">Pagrindinio ekrano valdikliai</string>
+    <string name="settings_widgets_text">Pridėkite „Forest“ valdiklius iš pagrindinio ekrano valdiklių sąrašo. Nustatymų lange pasirinkite pusiau permatomą arba visiškai permatomą foną.</string>
+    <string name="settings_version">„Forest“ %1$s</string>
+
+    <!-- Holiday detail -->
+    <string name="holiday_source_public">Nedarbo diena pagal Darbo kodekso 123 straipsnį.</string>
+    <string name="holiday_source_commemoration">Nacionalinė atmintina diena pagal Atmintinų dienų įstatymą.</string>
+    <string name="holiday_repeats">Šie nustatymai galioja kiekvienais metais.</string>
+    <string name="holiday_reset_defaults">Grąžinti numatytuosius</string>
+
+    <!-- Notifications -->
+    <string name="notifications_dialog_title">Įjungti priminimus?</string>
+    <string name="notifications_dialog_body">„Forest“ siunčia priminimus šiame telefone. Paskyra ir interneto ryšys nereikalingi.</string>
+    <string name="notification_channel_name">„Forest“ priminimai</string>
+    <string name="notification_channel_desc">Įvykių, švenčių ir darbų priminimai.</string>
+    <string name="notification_kind_holiday_day_off">Nedarbo diena</string>
+    <string name="notification_kind_holiday_commemoration">Atmintina diena</string>
+    <string name="notification_kind_event">Įvykis</string>
+    <string name="notification_kind_reminder">Priminimas</string>
+    <string name="notif_tomorrow">Rytoj</string>
+    <string name="notif_today">Šiandien</string>
+    <string name="notif_starts_now">Prasideda dabar</string>
+    <string name="notif_due_now">Terminas dabar</string>
+    <plurals name="notif_in_days">
+        <item quantity="one">Po %1$d dienos</item>
+        <item quantity="few">Po %1$d dienų</item>
+        <item quantity="many">Po %1$d dienų</item>
+        <item quantity="other">Po %1$d dienų</item>
+    </plurals>
+    <plurals name="notif_in_hours">
+        <item quantity="one">Po %1$d valandos</item>
+        <item quantity="few">Po %1$d valandų</item>
+        <item quantity="many">Po %1$d valandų</item>
+        <item quantity="other">Po %1$d valandų</item>
+    </plurals>
+
+    <!-- Widgets -->
+    <string name="widget_today_label">Šiandien</string>
+    <string name="widget_month_label">Mėnuo</string>
+    <string name="widget_today_desc">Šiandienos planai ir kas toliau</string>
+    <string name="widget_month_desc">Mėnesio apžvalga</string>
+    <string name="widget_config_title">Pritaikyti valdiklį</string>
+    <string name="widget_config_background">Fonas</string>
+    <string name="widget_config_bg_semi">Pusiau permatomas</string>
+    <string name="widget_config_bg_clear">Visiškai permatomas</string>
+    <string name="widget_config_tone">Teksto spalva</string>
+    <string name="widget_config_tone_auto">Automatinė</string>
+    <string name="widget_config_tone_light">Šviesi</string>
+    <string name="widget_config_tone_dark">Tamsi</string>
+    <string name="widget_config_preview_date">Ketvirtadienis, gruodžio 17 d.</string>
+    <string name="widget_config_preview_line1">Kūčios · Nedarbo diena</string>
+    <string name="widget_config_preview_line2">14:00 · Komandos susitikimas</string>
+    <string name="widget_config_preview_next">Kitas: Naujieji metai · po 15 d.</string>
+    <string name="widget_no_plans">Planų dar nėra</string>
+    <string name="widget_today">Šiandien</string>
+    <string name="widget_tomorrow">Rytoj</string>
+    <string name="widget_all_day">Visą dieną</string>
+    <plurals name="widget_in_days">
+        <item quantity="one">po %1$d d.</item>
+        <item quantity="few">po %1$d d.</item>
+        <item quantity="many">po %1$d d.</item>
+        <item quantity="other">po %1$d d.</item>
+    </plurals>
+    <string name="widget_next_today">Šiandien: %1$s</string>
+    <string name="widget_next_tomorrow">Rytoj: %1$s</string>
+    <string name="widget_next_in_days">Kitas: %1$s · po %2$d d.</string>
+    <string name="widget_next_none">Artimiausių švenčių nėra</string>
+
+    <!-- Built-in Lithuanian public holidays (Labour Code, Article 123) -->
+    <string name="holiday_new_year">Naujųjų metų diena</string>
+    <string name="holiday_state_restoration">Lietuvos valstybės atkūrimo diena</string>
+    <string name="holiday_independence_restoration">Lietuvos nepriklausomybės atkūrimo diena</string>
+    <string name="holiday_easter_sunday">Velykos</string>
+    <string name="holiday_easter_monday">Antroji Velykų diena</string>
+    <string name="holiday_labour_day">Tarptautinė darbo diena</string>
+    <string name="holiday_mothers_day">Motinos diena</string>
+    <string name="holiday_fathers_day">Tėvo diena</string>
+    <string name="holiday_midsummer">Rasos ir Joninių diena</string>
+    <string name="holiday_statehood">Valstybės (Karaliaus Mindaugo karūnavimo) ir Tautiškos giesmės diena</string>
+    <string name="holiday_assumption">Žolinė (Švč. Mergelės Marijos ėmimo į dangų diena)</string>
+    <string name="holiday_all_saints">Visų šventųjų diena</string>
+    <string name="holiday_all_souls">Mirusiųjų atminimo (Vėlinių) diena</string>
+    <string name="holiday_christmas_eve">Kūčių diena</string>
+    <string name="holiday_christmas_day">Kalėdų diena (pirmoji)</string>
+    <string name="holiday_christmas_second">Kalėdų diena (antroji)</string>
+
+    <!-- Built-in national commemorative days (Law on Commemorative Days) -->
+    <string name="holiday_defenders">Laisvės gynėjų diena</string>
+    <string name="holiday_energy_independence">Baltijos šalių energetinės nepriklausomybės diena</string>
+    <string name="holiday_st_casimir">Lietuvos globėjo šv. Kazimiero diena</string>
+    <string name="holiday_civil_resistance">Pilietinio pasipriešinimo diena</string>
+    <string name="holiday_mourning_hope">Gedulo ir vilties diena</string>
+    <string name="holiday_occupation_genocide">Okupacijos ir genocido diena</string>
+    <string name="holiday_zalgiris">Žalgirio mūšio diena</string>
+    <string name="holiday_baltic_way">Baltijos kelio diena</string>
+    <string name="holiday_freedom">Laisvės diena</string>
+    <string name="holiday_knowledge">Mokslo ir žinių diena</string>
+    <string name="holiday_jewish_genocide_remembrance">Lietuvos žydų genocido atminimo diena</string>
+    <string name="holiday_armed_forces">Lietuvos kariuomenės diena</string>
+</resources>

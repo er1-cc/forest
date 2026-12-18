@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="forest_window_background">#111713</color>
+    <color name="widget_text_placeholder">#E7EDE4</color>
+    <color name="widget_muted_placeholder">#AEB8AC</color>
+</resources>

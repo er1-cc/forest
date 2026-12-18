@@ -1,0 +1,250 @@
+package com.forest.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.forest.app.MainViewModel
+import com.forest.app.R
+import com.forest.app.data.AppSettings
+import com.forest.app.data.TaskEntity
+import com.forest.app.domain.ForestDates
+import java.time.LocalDate
+import java.util.Locale
+
+@Composable
+fun RemindersScreen(
+    viewModel: MainViewModel,
+    tasks: List<TaskEntity>,
+    settings: AppSettings,
+    requestTaskId: Long?,
+    onRequestConsumed: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val today = rememberToday()
+    val locale = currentLocale()
+    var showEditor by remember { mutableStateOf(false) }
+    var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
+
+    LaunchedEffect(requestTaskId) {
+        val id = requestTaskId ?: return@LaunchedEffect
+        val task = tasks.firstOrNull { it.id == id }
+        if (task != null) {
+            editingTask = task
+            showEditor = true
+        }
+        onRequestConsumed()
+    }
+
+    val openTasks = tasks.filter { !it.done }.sortedWith(
+        compareBy({ it.dueDate }, { it.dueTime ?: "" }, { it.title.lowercase(locale) })
+    )
+    val doneTasks = tasks.filter { it.done }.sortedWith(
+        compareByDescending<TaskEntity> { it.completedAt ?: it.updatedAt }.thenBy { it.title.lowercase(locale) }
+    )
+
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Column {
+                    Text(
+                        text = stringResource(R.string.nav_reminders),
+                        style = MaterialTheme.typography.headlineLarge
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.reminders_open_count, openTasks.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (openTasks.isNotEmpty()) {
+                item { SectionTitle(stringResource(R.string.reminders_open), Modifier.padding(top = 4.dp)) }
+                items(openTasks, key = { "open-${it.id}" }) { task ->
+                    TaskListCard(
+                        task = task,
+                        today = today,
+                        locale = locale,
+                        onToggle = { done -> viewModel.setTaskDone(task, done) },
+                        onClick = {
+                            editingTask = task
+                            showEditor = true
+                        }
+                    )
+                }
+            } else {
+                item {
+                    EmptyStateCard(
+                        iconRes = R.drawable.ic_reminder,
+                        title = stringResource(R.string.reminders_empty_title),
+                        body = stringResource(R.string.reminders_empty_body),
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+            }
+
+            if (doneTasks.isNotEmpty()) {
+                item {
+                    SectionTitle(
+                        text = stringResource(R.string.reminders_done),
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+                items(doneTasks, key = { "done-${it.id}" }) { task ->
+                    TaskListCard(
+                        task = task,
+                        today = today,
+                        locale = locale,
+                        onToggle = { done -> viewModel.setTaskDone(task, done) },
+                        onClick = {
+                            editingTask = task
+                            showEditor = true
+                        }
+                    )
+                }
+            }
+        }
+
+        ExtendedFloatingActionButton(
+            onClick = {
+                editingTask = null
+                showEditor = true
+            },
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = { Text(stringResource(R.string.reminder_new)) },
+            shape = RoundedCornerShape(50),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(20.dp)
+        )
+    }
+
+    if (showEditor) {
+        TaskEditorSheet(
+            initial = editingTask,
+            defaultDate = today,
+            defaultOffsets = "h0",
+            defaultTime = settings.defaultTime,
+            onDismiss = {
+                showEditor = false
+                editingTask = null
+            },
+            onSave = { task ->
+                viewModel.saveTask(task)
+                editingTask = null
+            },
+            onDelete = { task -> viewModel.deleteTask(task) }
+        )
+    }
+}
+
+@Composable
+private fun TaskListCard(
+    task: TaskEntity,
+    today: LocalDate,
+    locale: Locale,
+    onToggle: (Boolean) -> Unit,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = task.done, onCheckedChange = onToggle)
+            Spacer(Modifier.width(2.dp))
+            Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    textDecoration = if (task.done) TextDecoration.LineThrough else null,
+                    color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(1.dp))
+                val dueText = ForestDates.shortDate(
+                    date = task.due(),
+                    locale = locale,
+                    includeYear = task.due().year != today.year
+                )
+                val time = task.dueLocalTime()
+                Text(
+                    text = if (time != null) "$dueText · ${com.forest.app.domain.ReminderRules.formatTime(time)}" else dueText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (task.note.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = task.note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            if (!task.done) {
+                if (task.notifyEnabled) {
+                    Icon(
+                        imageVector = Icons.Default.Notifications,
+                        contentDescription = stringResource(R.string.reminder_notify_me),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.reminder_off),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}

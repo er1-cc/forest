@@ -1,0 +1,464 @@
+package com.forest.app.ui
+
+import android.Manifest
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.forest.app.BuildConfig
+import com.forest.app.MainViewModel
+import com.forest.app.R
+import com.forest.app.data.AppSettings
+import com.forest.app.data.LocaleHelper
+import com.forest.app.domain.ReminderRules
+import com.forest.app.reminders.NotificationHelper
+import com.forest.app.reminders.ReminderScheduler
+
+internal tailrec fun Context.findActivity(): ComponentActivity? = when (this) {
+    is ComponentActivity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+@Composable
+fun SettingsScreen(
+    viewModel: MainViewModel,
+    settings: AppSettings,
+    onLanguageSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var notificationsAllowed by remember { mutableStateOf(NotificationHelper.canPostNotifications(context)) }
+    var exactAllowed by remember { mutableStateOf(ReminderScheduler.canScheduleExact(context)) }
+    var showDefaultSheet by remember { mutableStateOf(false) }
+    val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsAllowed = NotificationHelper.canPostNotifications(context)
+                exactAllowed = ReminderScheduler.canScheduleExact(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        notificationsAllowed = NotificationHelper.canPostNotifications(context)
+    }
+
+    fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        if (runCatching { context.startActivity(intent) }.isFailure) openAppDetails(context)
+    }
+
+    fun openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = Uri.parse("package:${context.packageName}")
+            }
+            if (runCatching { context.startActivity(intent) }.isFailure) openAppDetails(context)
+        }
+    }
+
+    val defaultSummary = leadSummary(settings.defaultOffsets, allDay = true, atStartLabelRes = R.string.reminder_on_day)
+    val defaultTimeText = ReminderRules.formatTime(ReminderRules.parseTime(settings.defaultTime))
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineLarge
+            )
+        }
+
+        // Language
+        item {
+            Column(modifier = Modifier.padding(top = 4.dp)) {
+                SectionTitle(stringResource(R.string.settings_language))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        val languages = listOf(
+                            LocaleHelper.SYSTEM to R.string.settings_language_system,
+                            LocaleHelper.ENGLISH to R.string.settings_language_english,
+                            LocaleHelper.LITHUANIAN to R.string.settings_language_lithuanian
+                        )
+                        languages.forEach { (tag, labelRes) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectable(
+                                        selected = settings.language == tag,
+                                        role = Role.RadioButton,
+                                        onClick = { onLanguageSelected(tag) }
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = settings.language == tag, onClick = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Appearance
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_appearance))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_theme),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val themes = listOf(
+                                AppSettings.THEME_SYSTEM to R.string.settings_theme_system,
+                                AppSettings.THEME_LIGHT to R.string.settings_theme_light,
+                                AppSettings.THEME_DARK to R.string.settings_theme_dark
+                            )
+                            themes.forEach { (mode, labelRes) ->
+                                FilterChip(
+                                    selected = settings.theme == mode,
+                                    onClick = { viewModel.setTheme(mode) },
+                                    label = { Text(stringResource(labelRes)) },
+                                    leadingIcon = if (settings.theme == mode) {
+                                        {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else null
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_wallpaper_colours),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (supportsDynamic) R.string.settings_wallpaper_desc
+                                        else R.string.settings_wallpaper_unavailable
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Switch(
+                                checked = supportsDynamic && settings.dynamicColor,
+                                onCheckedChange = { viewModel.setDynamicColor(it) },
+                                enabled = supportsDynamic
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Default reminders
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_reminders))
+                Surface(
+                    onClick = { showDefaultSheet = true },
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_lead_times),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "$defaultSummary · $defaultTimeText",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.settings_reminders_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp)
+                )
+            }
+        }
+
+        // Notifications
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_notifications))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = if (notificationsAllowed) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.error,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(20.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_notifications_status),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (notificationsAllowed) R.string.settings_notifications_allowed
+                                        else R.string.settings_notifications_off
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (notificationsAllowed) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (notificationsAllowed) R.string.settings_notifications_allowed_desc
+                                        else R.string.settings_notifications_off_desc
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (!notificationsAllowed) {
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        openNotificationSettings()
+                                    }
+                                },
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(stringResource(R.string.settings_allow_notifications))
+                            }
+                            TextButton(onClick = { openNotificationSettings() }) {
+                                Text(stringResource(R.string.action_open_settings))
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Spacer(Modifier.height(12.dp))
+
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = if (exactAllowed) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.error,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(20.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_exact_status),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (exactAllowed) R.string.settings_exact_on else R.string.settings_exact_off
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (exactAllowed) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.error
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (exactAllowed) R.string.settings_exact_on_desc
+                                        else R.string.settings_exact_off_desc
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (!exactAllowed) {
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = { openExactAlarmSettings() },
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(stringResource(R.string.settings_exact_button))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Holiday sources
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_sources))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_sources_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        }
+
+        // Widgets
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_widgets))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_widgets_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 4.dp)
+            )
+        }
+    }
+
+    if (showDefaultSheet) {
+        DefaultRemindersSheet(
+            currentOffsets = settings.defaultOffsets,
+            currentTime = settings.defaultTime,
+            onDismiss = { showDefaultSheet = false },
+            onSave = { offsets, time -> viewModel.setDefaultReminders(offsets, time) }
+        )
+    }
+}
+
+private fun openAppDetails(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.parse("package:${context.packageName}")
+    }
+    runCatching { context.startActivity(intent) }
+}

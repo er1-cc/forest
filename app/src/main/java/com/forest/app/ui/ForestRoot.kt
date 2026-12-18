@@ -1,0 +1,242 @@
+package com.forest.app.ui
+
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.forest.app.MainViewModel
+import com.forest.app.R
+import com.forest.app.data.LocaleHelper
+import com.forest.app.domain.DeepLinks
+import com.forest.app.domain.ForestDeepLink
+import com.forest.app.reminders.NotificationHelper
+import java.time.LocalDate
+
+data class CalendarRequest(
+    val id: Long,
+    val date: String? = null,
+    val eventId: Long? = null,
+    val holidayId: String? = null,
+    val holidayDate: String? = null
+)
+
+private enum class ForestTab(val labelRes: Int, val iconRes: Int) {
+    Calendar(R.string.nav_calendar, R.drawable.ic_calendar),
+    Reminders(R.string.nav_reminders, R.drawable.ic_reminder),
+    Notes(R.string.nav_notes, R.drawable.ic_note),
+    Settings(R.string.nav_settings, R.drawable.ic_settings)
+}
+
+@Composable
+fun ForestRoot(
+    viewModel: MainViewModel,
+    deepLink: ForestDeepLink?,
+    onDeepLinkConsumed: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = context.findActivity()
+
+    val events by viewModel.events.collectAsStateWithLifecycle()
+    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+    val notes by viewModel.notes.collectAsStateWithLifecycle()
+    val holidayPrefs by viewModel.holidayPrefs.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var calendarRequest by remember { mutableStateOf<CalendarRequest?>(null) }
+    var taskRequestId by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(deepLink, events, tasks) {
+        val link = deepLink ?: return@LaunchedEffect
+        if (events == null || tasks == null) return@LaunchedEffect
+        val allEvents = events.orEmpty()
+        val allTasks = tasks.orEmpty()
+        when (link.dest) {
+            DeepLinks.EVENT -> {
+                val event = link.id?.let { id -> allEvents.firstOrNull { it.id == id } }
+                selectedTab = ForestTab.Calendar.ordinal
+                calendarRequest = CalendarRequest(
+                    id = System.nanoTime(),
+                    date = event?.startDate ?: link.date,
+                    eventId = event?.id
+                )
+            }
+            DeepLinks.HOLIDAY -> {
+                selectedTab = ForestTab.Calendar.ordinal
+                calendarRequest = CalendarRequest(
+                    id = System.nanoTime(),
+                    date = link.date,
+                    holidayId = link.holidayId,
+                    holidayDate = link.date
+                )
+            }
+            DeepLinks.TASK -> {
+                val task = link.id?.let { id -> allTasks.firstOrNull { it.id == id } }
+                selectedTab = ForestTab.Reminders.ordinal
+                taskRequestId = task?.id
+            }
+            DeepLinks.DAY -> {
+                selectedTab = ForestTab.Calendar.ordinal
+                calendarRequest = CalendarRequest(id = System.nanoTime(), date = link.date)
+            }
+            else -> selectedTab = ForestTab.Calendar.ordinal
+        }
+        onDeepLinkConsumed()
+    }
+
+    // First-run notification prompt. It appears once; Settings always shows the current status.
+    val uiPrefs = remember { context.applicationContext.getSharedPreferences("forest_ui", Context.MODE_PRIVATE) }
+    var showNotificationDialog by remember { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !NotificationHelper.canPostNotifications(context) &&
+            !uiPrefs.getBoolean("notif_asked", false)
+        ) {
+            showNotificationDialog = true
+        }
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                    ForestTab.entries.forEachIndexed { index, item ->
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(item.iconRes),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(item.labelRes),
+                                    maxLines = 1
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .statusBarsPadding()
+                    .imePadding()
+            ) {
+                when (ForestTab.entries[selectedTab]) {
+                    ForestTab.Calendar -> CalendarScreen(
+                        viewModel = viewModel,
+                        events = events.orEmpty(),
+                        tasks = tasks.orEmpty(),
+                        holidayPrefs = holidayPrefs,
+                        settings = settings,
+                        request = calendarRequest,
+                        onRequestConsumed = { calendarRequest = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    ForestTab.Reminders -> RemindersScreen(
+                        viewModel = viewModel,
+                        tasks = tasks.orEmpty(),
+                        settings = settings,
+                        requestTaskId = taskRequestId,
+                        onRequestConsumed = { taskRequestId = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    ForestTab.Notes -> NotesScreen(
+                        viewModel = viewModel,
+                        notes = notes,
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    ForestTab.Settings -> SettingsScreen(
+                        viewModel = viewModel,
+                        settings = settings,
+                        onLanguageSelected = { tag ->
+                            if (tag != settings.language) {
+                                LocaleHelper.setLanguage(context.applicationContext, tag)
+                                viewModel.persistLanguage(tag)
+                                activity?.recreate()
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    }
+
+    if (showNotificationDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                uiPrefs.edit().putBoolean("notif_asked", true).apply()
+                showNotificationDialog = false
+            },
+            title = { Text(stringResource(R.string.notifications_dialog_title)) },
+            text = { Text(stringResource(R.string.notifications_dialog_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        uiPrefs.edit().putBoolean("notif_asked", true).apply()
+                        showNotificationDialog = false
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                ) { Text(stringResource(R.string.action_allow)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        uiPrefs.edit().putBoolean("notif_asked", true).apply()
+                        showNotificationDialog = false
+                    }
+                ) { Text(stringResource(R.string.action_not_now)) }
+            }
+        )
+    }
+}

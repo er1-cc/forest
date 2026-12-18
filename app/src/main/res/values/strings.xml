@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Forest</string>
+
+    <!-- Common actions -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_today">Today</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_not_now">Not now</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_add">Add</string>
+
+    <!-- Tabs -->
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_reminders">Reminders</string>
+    <string name="nav_notes">Notes</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Calendar -->
+    <string name="calendar_add_event">Add event</string>
+    <string name="calendar_today_desc">Go to today</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_no_plans_title">No plans for this day</string>
+    <string name="calendar_no_plans_body">Tap “Add event” to make a plan.</string>
+    <string name="calendar_holiday_public_label">Day off</string>
+    <string name="calendar_holiday_commemoration_label">Commemoration</string>
+    <string name="calendar_until">Until %1$s</string>
+
+    <!-- Event editor -->
+    <string name="event_new">New event</string>
+    <string name="event_edit">Edit event</string>
+    <string name="event_title_label">Title</string>
+    <string name="event_title_error">Enter a title</string>
+    <string name="event_note_label">Note (optional)</string>
+    <string name="event_all_day">All day</string>
+    <string name="event_starts">Starts</string>
+    <string name="event_ends_another_day">Ends on another day</string>
+    <string name="event_end_time">Add end time</string>
+    <string name="event_start_date">Start date</string>
+    <string name="event_start_time">Start time</string>
+    <string name="event_end_date">End date</string>
+    <string name="event_end_time_label">End time</string>
+    <string name="event_delete_title">Delete this event?</string>
+    <string name="event_delete_message">This removes the event and its reminders.</string>
+    <string name="event_end_date_error">End date must be on or after the start date.</string>
+    <string name="event_end_time_error">End time must be after the start time.</string>
+
+    <!-- Reminder controls -->
+    <string name="reminder_notify_me">Remind me</string>
+    <string name="reminder_off">Off</string>
+    <string name="reminder_off_item">Notifications are off for this item.</string>
+    <string name="reminder_add_timing">Add timing</string>
+    <string name="reminder_remove_timing">Remove timing</string>
+    <string name="reminder_notification_time">Notification time</string>
+    <string name="reminder_time_hint">Used for reminders counted in days.</string>
+    <string name="reminder_at_start">At start</string>
+    <string name="reminder_on_day">On the day</string>
+    <string name="reminder_on_due_date">On the due date</string>
+    <string name="reminder_at_due_time">At due time</string>
+    <string name="reminder_add_title">Add timing</string>
+    <string name="reminder_unit_days">Days</string>
+    <string name="reminder_unit_hours">Hours</string>
+    <string name="reminder_amount_days">Days before</string>
+    <string name="reminder_amount_hours">Hours before</string>
+    <string name="reminder_amount_error_days">Enter a number from 1 to 365.</string>
+    <string name="reminder_amount_error_hours">Enter a number from 1 to 168.</string>
+    <string name="reminder_time_picker_title">Notification time</string>
+    <string name="reminder_time_edit_desc">Change notification time</string>
+    <plurals name="days_before">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <plurals name="hours_before">
+        <item quantity="one">%1$d hour before</item>
+        <item quantity="other">%1$d hours before</item>
+    </plurals>
+
+    <!-- Reminders tab -->
+    <string name="reminder_new">New reminder</string>
+    <string name="reminder_edit">Edit reminder</string>
+    <string name="reminder_title_label">Title</string>
+    <string name="reminder_title_error">Enter a title</string>
+    <string name="reminder_note_label">Note (optional)</string>
+    <string name="reminder_due_date">Due date</string>
+    <string name="reminder_has_time">Add a time</string>
+    <string name="reminder_due_time">Due time</string>
+    <string name="reminder_delete_title">Delete this reminder?</string>
+    <string name="reminder_delete_message">This removes the reminder and its notification.</string>
+    <string name="reminders_open">Open</string>
+    <string name="reminders_done">Done</string>
+    <string name="reminders_empty_title">Nothing to do</string>
+    <string name="reminders_empty_body">Tap “New reminder” to add one.</string>
+    <string name="reminder_mark_done">Mark as done</string>
+    <string name="reminder_mark_open">Mark as not done</string>
+    <string name="reminder_done_toggle_desc">Done</string>
+    <string name="reminders_open_count">%1$d open</string>
+
+    <!-- Notes -->
+    <string name="notes_new">New note</string>
+    <string name="notes_search">Search notes</string>
+    <string name="notes_untitled">Untitled note</string>
+    <string name="notes_empty_title">No notes yet</string>
+    <string name="notes_empty_body">Tap “New note” to write one.</string>
+    <string name="notes_no_results_title">No notes found</string>
+    <string name="notes_no_results_body">Try another search.</string>
+    <string name="notes_title_hint">Title</string>
+    <string name="notes_body_hint">Start writing…</string>
+    <string name="notes_pin_desc">Pin note</string>
+    <string name="notes_unpin_desc">Unpin note</string>
+    <string name="notes_delete_title">Delete this note?</string>
+    <string name="notes_delete_message">This cannot be undone.</string>
+    <string name="notes_back_desc">Back to notes</string>
+    <string name="notes_pin_indicator">Pinned</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_lithuanian">Lietuvių</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_wallpaper_colours">Wallpaper colours</string>
+    <string name="settings_wallpaper_desc">Use colours from your wallpaper.</string>
+    <string name="settings_wallpaper_unavailable">Wallpaper colours need Android 12 or newer.</string>
+    <string name="settings_reminders">Default reminders</string>
+    <string name="settings_reminders_desc">For new events and holidays that you have not changed.</string>
+    <string name="settings_reminders_sheet_title">Default reminders</string>
+    <string name="settings_reminders_sheet_help">New events and holidays use these unless you change them.</string>
+    <string name="settings_lead_times">Lead times and time</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_status">System notifications</string>
+    <string name="settings_notifications_allowed">Allowed</string>
+    <string name="settings_notifications_off">Off</string>
+    <string name="settings_notifications_allowed_desc">Forest can show reminders on this phone.</string>
+    <string name="settings_notifications_off_desc">Reminders cannot appear until you allow notifications.</string>
+    <string name="settings_allow_notifications">Allow notifications</string>
+    <string name="settings_exact_status">Exact timing</string>
+    <string name="settings_exact_on">On</string>
+    <string name="settings_exact_off">Off</string>
+    <string name="settings_exact_on_desc">Reminders can arrive at the set time.</string>
+    <string name="settings_exact_off_desc">Reminders still work, but they may arrive late.</string>
+    <string name="settings_exact_button">Allow exact timing</string>
+    <string name="settings_sources">Holiday data sources</string>
+    <string name="settings_sources_text">Public holidays: Labour Code, Article 123 (16 non-working days each year). National commemorative days: Law on Commemorative Days (selected national dates). Easter Sunday and Monday, Mother’s Day and Father’s Day move each year.</string>
+    <string name="settings_widgets">Home-screen widgets</string>
+    <string name="settings_widgets_text">Add Forest widgets from your home screen’s widget picker. Choose semi-transparent or fully transparent in the setup screen.</string>
+    <string name="settings_version">Forest %1$s</string>
+
+    <!-- Holiday detail -->
+    <string name="holiday_source_public">Non-working day under the Labour Code, Article 123.</string>
+    <string name="holiday_source_commemoration">National commemorative day under the Law on Commemorative Days.</string>
+    <string name="holiday_repeats">These settings apply every year.</string>
+    <string name="holiday_reset_defaults">Reset to defaults</string>
+
+    <!-- Notifications -->
+    <string name="notifications_dialog_title">Turn on reminders?</string>
+    <string name="notifications_dialog_body">Forest sends reminders on this phone. No account or internet connection is needed.</string>
+    <string name="notification_channel_name">Forest reminders</string>
+    <string name="notification_channel_desc">Reminders for events, holidays and to-dos.</string>
+    <string name="notification_kind_holiday_day_off">Day off</string>
+    <string name="notification_kind_holiday_commemoration">Commemoration</string>
+    <string name="notification_kind_event">Event</string>
+    <string name="notification_kind_reminder">Reminder</string>
+    <string name="notif_tomorrow">Tomorrow</string>
+    <string name="notif_today">Today</string>
+    <string name="notif_starts_now">Starts now</string>
+    <string name="notif_due_now">Due now</string>
+    <plurals name="notif_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <plurals name="notif_in_hours">
+        <item quantity="one">In %1$d hour</item>
+        <item quantity="other">In %1$d hours</item>
+    </plurals>
+
+    <!-- Widgets -->
+    <string name="widget_today_label">Today</string>
+    <string name="widget_month_label">Month</string>
+    <string name="widget_today_desc">Today’s plans and what comes next</string>
+    <string name="widget_month_desc">This month at a glance</string>
+    <string name="widget_config_title">Customise widget</string>
+    <string name="widget_config_background">Background</string>
+    <string name="widget_config_bg_semi">Semi-transparent</string>
+    <string name="widget_config_bg_clear">Fully transparent</string>
+    <string name="widget_config_tone">Text colour</string>
+    <string name="widget_config_tone_auto">Auto</string>
+    <string name="widget_config_tone_light">Light</string>
+    <string name="widget_config_tone_dark">Dark</string>
+    <string name="widget_config_preview_date">Thursday, 17 December</string>
+    <string name="widget_config_preview_line1">Christmas Eve · Day off</string>
+    <string name="widget_config_preview_line2">14:00 · Team meeting</string>
+    <string name="widget_config_preview_next">Next: New Year’s Day · in 15 days</string>
+    <string name="widget_no_plans">No plans yet</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_all_day">All day</string>
+    <plurals name="widget_in_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
+    <string name="widget_next_today">Today: %1$s</string>
+    <string name="widget_next_tomorrow">Tomorrow: %1$s</string>
+    <string name="widget_next_in_days">Next: %1$s · in %2$d days</string>
+    <string name="widget_next_none">No upcoming holidays</string>
+
+    <!-- Built-in Lithuanian public holidays (Labour Code, Article 123) -->
+    <string name="holiday_new_year">New Year’s Day</string>
+    <string name="holiday_state_restoration">Day of Restoration of the State of Lithuania</string>
+    <string name="holiday_independence_restoration">Day of Restoration of Independence of Lithuania</string>
+    <string name="holiday_easter_sunday">Easter Sunday</string>
+    <string name="holiday_easter_monday">Easter Monday</string>
+    <string name="holiday_labour_day">International Labour Day</string>
+    <string name="holiday_mothers_day">Mother’s Day</string>
+    <string name="holiday_fathers_day">Father’s Day</string>
+    <string name="holiday_midsummer">Rasos and St John’s Day</string>
+    <string name="holiday_statehood">Statehood Day and National Anthem Day</string>
+    <string name="holiday_assumption">Assumption Day (Žolinė)</string>
+    <string name="holiday_all_saints">All Saints’ Day</string>
+    <string name="holiday_all_souls">All Souls’ Day (Vėlinės)</string>
+    <string name="holiday_christmas_eve">Christmas Eve</string>
+    <string name="holiday_christmas_day">Christmas Day</string>
+    <string name="holiday_christmas_second">Second Day of Christmas</string>
+
+    <!-- Built-in national commemorative days (Law on Commemorative Days) -->
+    <string name="holiday_defenders">Defenders of Freedom Day</string>
+    <string name="holiday_energy_independence">Baltic Energy Independence Day</string>
+    <string name="holiday_st_casimir">St Casimir’s Day</string>
+    <string name="holiday_civil_resistance">Civil Resistance Day</string>
+    <string name="holiday_mourning_hope">Mourning and Hope Day</string>
+    <string name="holiday_occupation_genocide">Occupation and Genocide Day</string>
+    <string name="holiday_zalgiris">Battle of Žalgiris Day</string>
+    <string name="holiday_baltic_way">Baltic Way Day</string>
+    <string name="holiday_freedom">Freedom Day</string>
+    <string name="holiday_knowledge">Knowledge Day</string>
+    <string name="holiday_jewish_genocide_remembrance">Lithuanian Jewish Genocide Remembrance Day</string>
+    <string name="holiday_armed_forces">Lithuanian Armed Forces Day</string>
+</resources>

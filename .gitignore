@@ -1,0 +1,16 @@
+.gradle/
+.gradle-user-home/
+.toolchain/
+.idea/
+*.iml
+local.properties
+build/
+app/build/
+signing/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk.idsig
+.kotlin/
+.freebuff/
+dist/
