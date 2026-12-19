@@ -51,6 +51,18 @@
         </receiver>
 
         <receiver
+            android:name=".widgets.TodaySmallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_today_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_small_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widgets.MonthWidgetProvider"
             android:exported="true"
             android:label="@string/widget_month_label">
@@ -60,6 +72,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/month_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widgets.MonthSmallWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_month_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/month_small_widget_info" />
         </receiver>
 
         <receiver

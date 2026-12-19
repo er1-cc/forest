@@ -248,12 +248,12 @@ object WidgetSupport {
         val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minH)
         val portrait = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
         val widthDp = (if (portrait) minW else maxOf(maxW, minW)).coerceIn(100, 340)
-        val heightDp = (if (portrait) maxOf(maxH, minH) else minH).coerceIn(70, 340)
+        val heightDp = (if (portrait) maxOf(maxH, minH) else minH).coerceIn(40, 340)
 
         val bitmap = Bitmap.createBitmap(widthDp, heightDp, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.panel }
-        val radius = 26f
+        val radius = minOf(26f, heightDp * 0.32f)
         canvas.drawRoundRect(0f, 0f, widthDp.toFloat(), heightDp.toFloat(), radius, radius, paint)
         views.setImageViewBitmap(backgroundId, bitmap)
         views.setViewVisibility(backgroundId, View.VISIBLE)

@@ -153,7 +153,7 @@
     <string name="settings_sources">Holiday data sources</string>
     <string name="settings_sources_text">Public holidays: Labour Code, Article 123 (16 non-working days each year). National commemorative days: Law on Commemorative Days (selected national dates). Easter Sunday and Monday, Mother’s Day and Father’s Day move each year.</string>
     <string name="settings_widgets">Home-screen widgets</string>
-    <string name="settings_widgets_text">Add Forest widgets from your home screen’s widget picker. In the setup screen you can choose the background, text colour, what the Today widget shows, and what a tap on the Month widget opens.</string>
+    <string name="settings_widgets_text">Add Forest widgets from your home screen’s widget picker. Each widget comes in a full size and a small size. In the setup screen you can choose the background, text colour, what the Today widget shows, and what a tap on the Month widget opens.</string>
     <string name="settings_version">Forest %1$s</string>
 
     <!-- Holiday detail -->
@@ -187,8 +187,12 @@
     <!-- Widgets -->
     <string name="widget_today_label">Today</string>
     <string name="widget_month_label">Month</string>
+    <string name="widget_today_small_label">Today (small)</string>
+    <string name="widget_month_small_label">Month (small)</string>
     <string name="widget_today_desc">Today’s plans and what comes next</string>
     <string name="widget_month_desc">This month at a glance</string>
+    <string name="widget_today_small_desc">Compact 2x1 row with the first plan for today</string>
+    <string name="widget_month_small_desc">Compact month grid without the footer</string>
     <string name="widget_config_title">Customise widget</string>
     <string name="widget_config_background">Background</string>
     <string name="widget_config_bg_semi">Semi-transparent</string>

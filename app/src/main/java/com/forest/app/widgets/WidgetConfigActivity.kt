@@ -87,7 +87,10 @@ class WidgetConfigActivity : ComponentActivity() {
                 WidgetConfigContent(
                     widgetId = widgetId,
                     isTodayWidget = AppWidgetManager.getInstance(applicationContext)
-                        .getAppWidgetInfo(widgetId)?.provider?.className == TodayWidgetProvider::class.java.name,
+                        .getAppWidgetInfo(widgetId)?.provider?.className in setOf(
+                            TodayWidgetProvider::class.java.name,
+                            TodaySmallWidgetProvider::class.java.name
+                        ),
                     settings = settings,
                     onCancel = { finish() },
                     onSave = { style -> saveAndFinish(style) }
@@ -101,7 +104,9 @@ class WidgetConfigActivity : ComponentActivity() {
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 TodayWidgetProvider.updateAllWidgets(applicationContext)
+                TodaySmallWidgetProvider.updateAllWidgets(applicationContext)
                 MonthWidgetProvider.updateAllWidgets(applicationContext)
+                MonthSmallWidgetProvider.updateAllWidgets(applicationContext)
             }
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
             finish()

@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
 import com.forest.app.R
@@ -19,6 +18,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+
+data class TodayRow(
+    val text: String,
+    val dotColor: Int,
+    val link: ForestDeepLink
+)
+
+private data class UpcomingCandidate(
+    val date: LocalDate,
+    val timed: Boolean,
+    val time: String,
+    val order: Int,
+    val title: String,
+    val dotColor: Int,
+    val link: ForestDeepLink
+)
 
 class TodayWidgetProvider : AppWidgetProvider() {
 
@@ -45,22 +60,6 @@ class TodayWidgetProvider : AppWidgetProvider() {
         appWidgetIds.forEach { WidgetStyleStore.remove(context, it) }
     }
 
-    private data class TodayRow(
-        val text: String,
-        val dotColor: Int,
-        val link: ForestDeepLink
-    )
-
-    private data class UpcomingCandidate(
-        val date: LocalDate,
-        val timed: Boolean,
-        val time: String,
-        val order: Int,
-        val title: String,
-        val dotColor: Int,
-        val link: ForestDeepLink
-    )
-
     companion object {
         private val rowIds = intArrayOf(R.id.widget_row_0, R.id.widget_row_1, R.id.widget_row_2)
         private val textIds = intArrayOf(R.id.widget_row_text_0, R.id.widget_row_text_1, R.id.widget_row_text_2)
@@ -73,12 +72,11 @@ class TodayWidgetProvider : AppWidgetProvider() {
             ids.forEach { updateWidget(appContext, manager, it) }
         }
 
-        suspend fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
-            val appContext = context.applicationContext
+        /** Builds up to 3 rows: today's items first, then the next upcoming items. */
+        suspend fun buildRows(appContext: Context, style: WidgetStyle): List<TodayRow> {
             val data = WidgetSupport.loadData(appContext)
             val localized = LocaleHelper.localized(appContext)
-            val locale = LocaleHelper.locale(context)
-            val style = WidgetStyleStore.get(appContext, widgetId)
+            val locale = LocaleHelper.locale(appContext)
             val palette = WidgetSupport.palette(appContext, style, WidgetSupport.isSystemDark(appContext), data.settings.dynamicColor)
             val today = data.today
             val tomorrow = today.plusDays(1)
@@ -209,6 +207,18 @@ class TodayWidgetProvider : AppWidgetProvider() {
                     )
                 }
             }
+            return finalRows
+        }
+
+        suspend fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
+            val appContext = context.applicationContext
+            val data = WidgetSupport.loadData(appContext)
+            val localized = LocaleHelper.localized(appContext)
+            val locale = LocaleHelper.locale(context)
+            val style = WidgetStyleStore.get(appContext, widgetId)
+            val palette = WidgetSupport.palette(appContext, style, WidgetSupport.isSystemDark(appContext), data.settings.dynamicColor)
+            val today = data.today
+            val finalRows = buildRows(appContext, style)
 
             val views = RemoteViews(appContext.packageName, R.layout.widget_today)
             WidgetSupport.applyBackground(
@@ -268,6 +278,61 @@ class TodayWidgetProvider : AppWidgetProvider() {
             manager.updateAppWidget(widgetId, views)
         }
 
+        suspend fun updateSmallWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
+            val appContext = context.applicationContext
+            val localized = LocaleHelper.localized(appContext)
+            val style = WidgetStyleStore.get(appContext, widgetId)
+            val palette = WidgetSupport.palette(appContext, style, WidgetSupport.isSystemDark(appContext), WidgetSupport.loadData(appContext).settings.dynamicColor)
+            val today = LocalDate.now()
+            val row = buildRows(appContext, style).firstOrNull()
+
+            val views = RemoteViews(appContext.packageName, R.layout.widget_today_small)
+            WidgetSupport.applyBackground(
+                context = appContext,
+                views = views,
+                backgroundId = R.id.widget_small_bg,
+                manager = manager,
+                widgetId = widgetId,
+                style = style,
+                palette = palette,
+                fallbackWidthDp = 130,
+                fallbackHeightDp = 50
+            )
+
+            views.setOnClickPendingIntent(
+                R.id.widget_small_root,
+                WidgetSupport.clickIntent(appContext, widgetId, 1, DeepLinks.day(today))
+            )
+            views.setTextViewText(R.id.widget_small_add, "+")
+            views.setTextColor(R.id.widget_small_add, palette.text)
+            views.setContentDescription(R.id.widget_small_add, localized.getString(R.string.widget_add_desc))
+            views.setOnClickPendingIntent(
+                R.id.widget_small_add,
+                WidgetSupport.clickIntent(appContext, widgetId, 20, DeepLinks.newTask())
+            )
+
+            if (row != null) {
+                views.setTextViewText(R.id.widget_small_text, row.text)
+                views.setTextColor(R.id.widget_small_text, palette.text)
+                views.setTextColor(R.id.widget_small_dot, row.dotColor)
+                views.setViewVisibility(R.id.widget_small_dot, View.VISIBLE)
+                views.setOnClickPendingIntent(
+                    R.id.widget_small_row,
+                    WidgetSupport.clickIntent(appContext, widgetId, 10, row.link)
+                )
+            } else {
+                views.setTextViewText(R.id.widget_small_text, localized.getString(R.string.widget_no_plans))
+                views.setTextColor(R.id.widget_small_text, palette.muted)
+                views.setViewVisibility(R.id.widget_small_dot, View.GONE)
+                views.setOnClickPendingIntent(
+                    R.id.widget_small_row,
+                    WidgetSupport.clickIntent(appContext, widgetId, 10, DeepLinks.day(today))
+                )
+            }
+
+            manager.updateAppWidget(widgetId, views)
+        }
+
         private fun eventTimeOnDay(event: com.forest.app.data.EventEntity, day: LocalDate): java.time.LocalTime? {
             if (event.allDay) return null
             val occurrenceStart = RepeatRules.occurrenceStartForDay(
@@ -278,6 +343,42 @@ class TodayWidgetProvider : AppWidgetProvider() {
             ) ?: return null
             if (occurrenceStart != day) return null
             return event.startLocalTime()
+        }
+    }
+}
+
+/** Compact 2x1 Today widget: first row plus a "+" button. */
+class TodaySmallWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        val appContext = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            appWidgetIds.forEach { TodayWidgetProvider.updateSmallWidget(appContext, appWidgetManager, it) }
+        }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        val appContext = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            TodayWidgetProvider.updateSmallWidget(appContext, appWidgetManager, appWidgetId)
+        }
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        appWidgetIds.forEach { WidgetStyleStore.remove(context, it) }
+    }
+
+    companion object {
+        suspend fun updateAllWidgets(context: Context) {
+            val appContext = context.applicationContext
+            val manager = AppWidgetManager.getInstance(appContext)
+            val ids = manager.getAppWidgetIds(ComponentName(appContext, TodaySmallWidgetProvider::class.java))
+            ids.forEach { TodayWidgetProvider.updateSmallWidget(appContext, manager, it) }
         }
     }
 }

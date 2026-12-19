@@ -157,7 +157,7 @@
     <string name="settings_sources">Švenčių duomenų šaltiniai</string>
     <string name="settings_sources_text">Nedarbo dienos: Darbo kodekso 123 straipsnis (16 nedarbo dienų per metus). Nacionalinės atmintinos dienos: Atmintinų dienų įstatymas (pasirinktos nacionalinės datos). Velykos, Motinos diena ir Tėvo diena kasmet keičia datą.</string>
     <string name="settings_widgets">Pagrindinio ekrano valdikliai</string>
-    <string name="settings_widgets_text">Pridėkite „Forest“ valdiklius iš pagrindinio ekrano valdiklių sąrašo. Nustatymų lange galite pasirinkti foną, teksto spalvą, ką rodo valdiklis „Šiandien“ ir ką palietus atidaro valdiklis „Mėnuo“.</string>
+    <string name="settings_widgets_text">Pridėkite „Forest“ valdiklius iš pagrindinio ekrano valdiklių sąrašo. Kiekvienas valdiklis turi didelį ir mažą variantą. Nustatymų lange galite pasirinkti foną, teksto spalvą, ką rodo valdiklis „Šiandien“ ir ką palietus atidaro valdiklis „Mėnuo“.</string>
     <string name="settings_version">„Forest“ %1$s</string>
 
     <!-- Holiday detail -->
@@ -195,8 +195,12 @@
     <!-- Widgets -->
     <string name="widget_today_label">Šiandien</string>
     <string name="widget_month_label">Mėnuo</string>
+    <string name="widget_today_small_label">Šiandien (mažas)</string>
+    <string name="widget_month_small_label">Mėnuo (mažas)</string>
     <string name="widget_today_desc">Šiandienos planai ir kas toliau</string>
     <string name="widget_month_desc">Mėnesio apžvalga</string>
+    <string name="widget_today_small_desc">Kompaktiška 2x1 eilutė su pirmuoju šiandienos planu</string>
+    <string name="widget_month_small_desc">Kompaktiška mėnesio lentelė be apatinės eilutės</string>
     <string name="widget_config_title">Pritaikyti valdiklį</string>
     <string name="widget_config_background">Fonas</string>
     <string name="widget_config_bg_semi">Pusiau permatomas</string>

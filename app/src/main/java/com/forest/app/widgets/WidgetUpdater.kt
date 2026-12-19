@@ -6,6 +6,8 @@ object WidgetUpdater {
     suspend fun updateAll(context: Context) {
         val appContext = context.applicationContext
         TodayWidgetProvider.updateAllWidgets(appContext)
+        TodaySmallWidgetProvider.updateAllWidgets(appContext)
         MonthWidgetProvider.updateAllWidgets(appContext)
+        MonthSmallWidgetProvider.updateAllWidgets(appContext)
     }
 }
