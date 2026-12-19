@@ -1,0 +1,32 @@
+name: Attach APK to release
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Attach signed APK to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          apk="dist/Forest-${version}.apk"
+          if [ ! -f "$apk" ]; then
+            echo "No APK $apk to attach."
+            exit 0
+          fi
+          if gh release view "v${version}" >/dev/null 2>&1; then
+            gh release upload "v${version}" "$apk" --clobber
+            echo "Attached $apk to v${version}."
+          else
+            echo "No release for v${version} yet."
+          fi
