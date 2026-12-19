@@ -25,6 +25,10 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +66,7 @@ data class CalendarRequest(
     val holidayId: String? = null,
     val holidayDate: String? = null,
     val agenda: Boolean = false,
+    val week: Boolean = false,
     val openNew: Boolean = false
 )
 
@@ -86,6 +92,9 @@ fun ForestRoot(
     val holidayPrefs by viewModel.holidayPrefs.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val undoState by viewModel.undo.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val undoLabel = stringResource(R.string.action_undo)
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var calendarRequest by remember { mutableStateOf<CalendarRequest?>(null) }
@@ -96,6 +105,17 @@ fun ForestRoot(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val openMenu: () -> Unit = { scope.launch { drawerState.open() } }
+
+    LaunchedEffect(undoState?.id) {
+        val item = undoState ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = context.getString(item.messageRes),
+            actionLabel = undoLabel,
+            duration = SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.performUndo(item.id)
+        else viewModel.dismissUndo(item.id)
+    }
 
     LaunchedEffect(deepLink, events, tasks) {
         val link = deepLink ?: return@LaunchedEffect
@@ -216,6 +236,26 @@ fun ForestRoot(
                                 )
                                 if (item == ForestTab.Calendar) {
                                     NavigationDrawerItem(
+                                        label = { Text(stringResource(R.string.calendar_view_week)) },
+                                        selected = false,
+                                        onClick = {
+                                            selectedTab = ForestTab.Calendar.ordinal
+                                            calendarRequest = CalendarRequest(
+                                                id = System.nanoTime(),
+                                                week = true
+                                            )
+                                            scope.launch { drawerState.close() }
+                                        },
+                                        icon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_calendar),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        },
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                                    )
+                                    NavigationDrawerItem(
                                         label = { Text(stringResource(R.string.calendar_view_agenda)) },
                                         selected = false,
                                         onClick = {
@@ -323,6 +363,14 @@ fun ForestRoot(
                     }
                 }
             }
+
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(16.dp)
+            )
 
             AnimatedOverlay(
                 visible = showSearch,

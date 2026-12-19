@@ -10,6 +10,7 @@ import com.forest.app.R
 import com.forest.app.data.EventEntity
 import com.forest.app.data.LocaleHelper
 import com.forest.app.domain.DeepLinks
+import com.forest.app.domain.EventColors
 import com.forest.app.domain.ForestDates
 import com.forest.app.domain.ForestDeepLink
 import com.forest.app.domain.Holidays
@@ -142,7 +143,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                         val label = eventDayLabel(event, today, localized, locale, allDayLabel)
                         rows += TodayRow(
                             text = "$label · ${event.title}",
-                            dotColor = palette.event,
+                            dotColor = EventColors.argb(event.color) ?: palette.event,
                             link = ForestDeepLink(dest = DeepLinks.EVENT, id = event.id)
                         )
                     }
@@ -201,7 +202,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                             time = if (timed) event.startTime ?: "" else "",
                             order = 1,
                             title = event.title,
-                            dotColor = palette.event,
+                            dotColor = EventColors.argb(event.color) ?: palette.event,
                             link = ForestDeepLink(dest = DeepLinks.EVENT, id = event.id)
                         )
                     }
@@ -276,6 +277,13 @@ class TodayWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(
                 R.id.widget_add,
                 WidgetSupport.clickIntent(appContext, widgetId, 20, DeepLinks.newTask())
+            )
+            views.setTextViewText(R.id.widget_add_event, "+ event")
+            views.setTextColor(R.id.widget_add_event, palette.text)
+            views.setContentDescription(R.id.widget_add_event, localized.getString(R.string.widget_add_event_desc))
+            views.setOnClickPendingIntent(
+                R.id.widget_add_event,
+                WidgetSupport.clickIntent(appContext, widgetId, 21, DeepLinks.newEvent())
             )
 
             val nextLabel = WidgetSupport.nextUp(localized, data, today)?.first

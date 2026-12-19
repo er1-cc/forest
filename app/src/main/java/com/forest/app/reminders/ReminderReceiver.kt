@@ -25,8 +25,10 @@ class ReminderReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
 
         if (action == NotificationHelper.ACTION_NOTIFICATION_SNOOZE) {
+            val minutes = intent.getIntExtra(NotificationHelper.EXTRA_SNOOZE_MINUTES, 60)
             NotificationHelper.cancel(appContext, key)
-            ReminderScheduler.scheduleSnooze(appContext, key)
+            if (minutes <= 0) ReminderScheduler.scheduleSnoozeMorning(appContext, key)
+            else ReminderScheduler.scheduleSnooze(appContext, key, minutes.toLong())
             return
         }
         if (action != NotificationHelper.ACTION_REMINDER && action != NotificationHelper.ACTION_NOTIFICATION_DONE) return

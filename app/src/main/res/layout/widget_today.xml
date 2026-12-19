@@ -53,6 +53,19 @@
                 android:textColor="@color/widget_text_placeholder"
                 android:textSize="20sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_add_event"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:text="+ event"
+                android:textColor="@color/widget_text_placeholder"
+                android:textSize="11sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -40,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -59,6 +61,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -66,6 +70,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.forest.app.BuildConfig
 import com.forest.app.MainViewModel
 import com.forest.app.R
+import com.forest.app.data.AppLock
 import com.forest.app.data.AppSettings
 import com.forest.app.data.LocaleHelper
 import com.forest.app.domain.ReminderRules
@@ -99,6 +104,8 @@ fun SettingsScreen(
     var showDefaultSheet by remember { mutableStateOf(false) }
     var pendingImportText by remember { mutableStateOf<String?>(null) }
     var showImportConfirm by remember { mutableStateOf(false) }
+    var lockEnabled by remember { mutableStateOf(AppLock.isEnabled(context)) }
+    var pinDialogMode by remember { mutableStateOf<String?>(null) }
     val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -122,6 +129,60 @@ fun SettingsScreen(
                             if (ok) R.string.backup_success_export else R.string.backup_error_export,
                             Toast.LENGTH_SHORT
                         ).show()
+                    }
+                }
+            }
+        }
+    }
+
+    val icsExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/calendar")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportIcs { text ->
+                if (text == null) {
+                    Toast.makeText(context, R.string.ics_error_export, Toast.LENGTH_SHORT).show()
+                } else {
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) {
+                            runCatching {
+                                context.contentResolver.openOutputStream(uri)?.use { out ->
+                                    out.write(text.toByteArray(Charsets.UTF_8))
+                                } ?: error("no stream")
+                            }.isSuccess
+                        }
+                        Toast.makeText(
+                            context,
+                            if (ok) R.string.ics_success_export else R.string.ics_error_export,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
+    val icsImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    }.getOrNull()
+                }
+                if (text == null) {
+                    Toast.makeText(context, R.string.ics_error_import, Toast.LENGTH_SHORT).show()
+                } else {
+                    viewModel.importIcs(text) { count ->
+                        val message = when {
+                            count < 0 -> R.string.ics_error_import
+                            count == 0 -> R.string.ics_no_events
+                            else -> null
+                        }
+                        if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        else Toast.makeText(context, context.getString(R.string.ics_success_import, count), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -634,6 +695,87 @@ fun SettingsScreen(
             }
         }
 
+        // Calendar files (.ics)
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_ics))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_ics_text),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = { icsExportLauncher.launch("forest-calendar-${LocalDate.now()}.ics") },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.settings_ics_export))
+                        }
+                        OutlinedButton(
+                            onClick = { icsImportLauncher.launch(arrayOf("*/*")) },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.settings_ics_import))
+                        }
+                    }
+                }
+            }
+        }
+
+        // Security
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_security))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_app_lock),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_app_lock_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Switch(
+                                checked = lockEnabled,
+                                onCheckedChange = { checked ->
+                                    pinDialogMode = if (checked) "enable" else "disable"
+                                }
+                            )
+                        }
+                        if (lockEnabled) {
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = { pinDialogMode = "change" },
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(stringResource(R.string.settings_change_pin))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Holiday sources
         item {
             Column(modifier = Modifier.padding(top = 6.dp)) {
@@ -699,6 +841,15 @@ fun SettingsScreen(
         )
     }
 
+    val activePinMode = pinDialogMode
+    if (activePinMode != null) {
+        AppLockPinDialog(
+            mode = activePinMode,
+            onDismiss = { pinDialogMode = null },
+            onDone = { enabled -> lockEnabled = enabled }
+        )
+    }
+
     val pendingText = pendingImportText
     if (showImportConfirm && pendingText != null) {
         AlertDialog(
@@ -730,6 +881,102 @@ fun SettingsScreen(
             }
         )
     }
+}
+
+@Composable
+private fun PinField(labelRes: Int, value: String, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(stringResource(labelRes)) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun AppLockPinDialog(
+    mode: String,
+    onDismiss: () -> Unit,
+    onDone: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    var current by remember { mutableStateOf("") }
+    var newPin by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var errorRes by remember { mutableStateOf<Int?>(null) }
+    val needsCurrent = mode != "enable"
+    val needsNew = mode != "disable"
+    val titleRes = when (mode) {
+        "enable" -> R.string.lock_enable_title
+        "change" -> R.string.lock_change_title
+        else -> R.string.lock_disable_title
+    }
+    fun digits(value: String): String = value.filter { it.isDigit() }.take(AppLock.LENGTH)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(titleRes)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (needsCurrent) {
+                    PinField(R.string.lock_current_pin, current) {
+                        current = digits(it)
+                        errorRes = null
+                    }
+                }
+                if (needsNew) {
+                    PinField(R.string.lock_new_pin, newPin) {
+                        newPin = digits(it)
+                        errorRes = null
+                    }
+                    PinField(R.string.lock_confirm_pin, confirm) {
+                        confirm = digits(it)
+                        errorRes = null
+                    }
+                }
+                val error = errorRes
+                if (error != null) {
+                    Text(
+                        text = stringResource(error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (needsCurrent && !AppLock.check(context, current)) {
+                    errorRes = R.string.lock_error_wrong
+                    return@TextButton
+                }
+                if (needsNew) {
+                    if (!AppLock.isValidPin(newPin)) {
+                        errorRes = R.string.lock_error_length
+                        return@TextButton
+                    }
+                    if (newPin != confirm) {
+                        errorRes = R.string.lock_error_confirm
+                        return@TextButton
+                    }
+                    AppLock.setPin(context, newPin)
+                    Toast.makeText(context, R.string.lock_pin_saved, Toast.LENGTH_SHORT).show()
+                    onDone(true)
+                } else {
+                    AppLock.disable(context)
+                    Toast.makeText(context, R.string.lock_pin_disabled, Toast.LENGTH_SHORT).show()
+                    onDone(false)
+                }
+                onDismiss()
+            }) { Text(stringResource(R.string.action_ok)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
 }
 
 private fun openAppDetails(context: Context) {

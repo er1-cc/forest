@@ -7,6 +7,7 @@ object WidgetUpdater {
         val appContext = context.applicationContext
         TodayWidgetProvider.updateAllWidgets(appContext)
         TodaySmallWidgetProvider.updateAllWidgets(appContext)
+        WeekWidgetProvider.updateAllWidgets(appContext)
         MonthWidgetProvider.updateAllWidgets(appContext)
         MonthSmallWidgetProvider.updateAllWidgets(appContext)
     }

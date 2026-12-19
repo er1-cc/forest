@@ -368,7 +368,7 @@ private fun NoteEditor(
 
     fun closeEditor() {
         if (title.isBlank() && body.isBlank()) {
-            viewModel.deleteNote(note.id)
+            viewModel.deleteNote(note.id, undoable = false)
         } else {
             viewModel.saveNote(note.id, title, body, pinned, tag)
         }

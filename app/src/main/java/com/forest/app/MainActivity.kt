@@ -7,12 +7,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.forest.app.data.AppLock
 import com.forest.app.data.LocaleHelper
 import com.forest.app.domain.DeepLinks
 import com.forest.app.domain.ForestDeepLink
 import com.forest.app.ui.ForestRoot
+import com.forest.app.ui.LockScreen
 import com.forest.app.ui.theme.ForestTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -39,12 +44,17 @@ class MainActivity : ComponentActivity() {
                 accent = settings.accent,
                 font = settings.font
             ) {
-                val link by deepLink.collectAsStateWithLifecycle()
-                ForestRoot(
-                    viewModel = viewModel,
-                    deepLink = link,
-                    onDeepLinkConsumed = { deepLink.value = null }
-                )
+                var unlocked by remember { mutableStateOf(!AppLock.isEnabled(this@MainActivity)) }
+                if (!unlocked) {
+                    LockScreen(onUnlocked = { unlocked = true })
+                } else {
+                    val link by deepLink.collectAsStateWithLifecycle()
+                    ForestRoot(
+                        viewModel = viewModel,
+                        deepLink = link,
+                        onDeepLinkConsumed = { deepLink.value = null }
+                    )
+                }
             }
         }
     }

@@ -96,6 +96,45 @@ class RepeatRulesTest {
     }
 
     @Test
+    fun customEveryDaysAndWeeksAndMonthsWork() {
+        val start = LocalDate.of(2026, 1, 31)
+        assertEquals(
+            listOf(start, LocalDate.of(2026, 2, 3), LocalDate.of(2026, 2, 6)),
+            RepeatRules.occurrenceStarts(start, RepeatRules.everyDays(3), start, LocalDate.of(2026, 2, 6))
+        )
+        assertEquals(
+            listOf(start, LocalDate.of(2026, 2, 14)),
+            RepeatRules.occurrenceStarts(start, RepeatRules.everyWeeks(2), start, LocalDate.of(2026, 2, 20))
+        )
+        assertEquals(
+            listOf(start, LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 31)),
+            RepeatRules.occurrenceStarts(start, RepeatRules.everyMonths(1), start, LocalDate.of(2026, 3, 31))
+        )
+        assertEquals("every_days:5", RepeatRules.normalize(" EVERY_DAYS:5 "))
+        assertTrue(RepeatRules.isCustom(RepeatRules.everyWeeks(3)))
+        assertFalse(RepeatRules.isCustom(RepeatRules.WEEKLY))
+    }
+
+    @Test
+    fun selectedWeekdaysRepeatOnThoseDaysOnly() {
+        val start = LocalDate.of(2026, 6, 1) // Monday
+        val rule = RepeatRules.onWeekdays(listOf(1, 4))
+        val dates = RepeatRules.occurrenceStarts(start, rule, start, LocalDate.of(2026, 6, 15))
+        assertEquals(
+            listOf(
+                LocalDate.of(2026, 6, 1),
+                LocalDate.of(2026, 6, 4),
+                LocalDate.of(2026, 6, 8),
+                LocalDate.of(2026, 6, 11),
+                LocalDate.of(2026, 6, 15)
+            ),
+            dates
+        )
+        assertEquals(setOf(1, 4), RepeatRules.selectedWeekdays(rule))
+        assertEquals(RepeatRules.WEEKDAYS, RepeatRules.onWeekdays(listOf(1, 2, 3, 4, 5)))
+    }
+
+    @Test
     fun repeatingTaskAdvancesUsingNewRules() {
         val friday = LocalDate.of(2026, 6, 5)
         assertEquals(

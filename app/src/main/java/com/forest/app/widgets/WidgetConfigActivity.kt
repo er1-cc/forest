@@ -110,6 +110,7 @@ class WidgetConfigActivity : ComponentActivity() {
             withContext(Dispatchers.IO) {
                 TodayWidgetProvider.updateAllWidgets(applicationContext)
                 TodaySmallWidgetProvider.updateAllWidgets(applicationContext)
+                WeekWidgetProvider.updateAllWidgets(applicationContext)
                 MonthWidgetProvider.updateAllWidgets(applicationContext)
                 MonthSmallWidgetProvider.updateAllWidgets(applicationContext)
             }

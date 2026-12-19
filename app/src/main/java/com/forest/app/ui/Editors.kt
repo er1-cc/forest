@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.forest.app.R
 import com.forest.app.data.EventEntity
 import com.forest.app.data.TaskEntity
+import com.forest.app.domain.EventColors
 import com.forest.app.domain.ForestDates
 import com.forest.app.domain.HolidayKind
 import com.forest.app.domain.HolidayOccurrence
@@ -123,6 +124,7 @@ fun EventEditorSheet(
     var endTimeEnabled by remember { mutableStateOf(initial?.endTime != null) }
     var endTime by remember { mutableStateOf(initial?.endLocalTime() ?: LocalTime.of(10, 0)) }
     var repeatRule by remember { mutableStateOf(RepeatRules.normalize(initial?.repeatRule)) }
+    var color by remember { mutableStateOf(EventColors.normalize(initial?.color)) }
     var notifyEnabled by remember { mutableStateOf(initial?.notifyEnabled ?: true) }
     var offsets by remember { mutableStateOf(initial?.offsets ?: defaultOffsets) }
     var reminderTime by remember { mutableStateOf(initial?.reminderTime ?: defaultTime) }
@@ -258,6 +260,16 @@ fun EventEditorSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Text(
+                text = stringResource(R.string.event_color),
+                style = MaterialTheme.typography.titleMedium
+            )
+            EventColorPicker(
+                selected = color,
+                onSelect = { color = it },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             ReminderEditor(
                 enabled = notifyEnabled,
                 onEnabledChange = { notifyEnabled = it },
@@ -312,6 +324,7 @@ fun EventEditorSheet(
                             notifyEnabled = notifyEnabled && decoded.isNotEmpty(),
                             offsets = cleanOffsets,
                             reminderTime = ReminderRules.formatTime(ReminderRules.parseTime(reminderTime)),
+                            color = EventColors.normalize(color),
                             createdAt = initial?.createdAt ?: now,
                             updatedAt = now
                         )

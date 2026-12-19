@@ -188,9 +188,21 @@ class ReminderScheduler(context: Context) {
 
         /** Sets one extra alarm for a snoozed notification. The original item is not changed. */
         fun scheduleSnooze(context: Context, alarmKey: String, delayMinutes: Long = SNOOZE_MINUTES) {
+            scheduleSnoozeAt(context, alarmKey, System.currentTimeMillis() + delayMinutes * 60_000L)
+        }
+
+        /** Snoozes until 09:00 on the next day. */
+        fun scheduleSnoozeMorning(context: Context, alarmKey: String) {
+            val zone = ZoneId.systemDefault()
+            val now = ZonedDateTime.now(zone)
+            var target = now.toLocalDate().plusDays(1).atTime(9, 0).atZone(zone)
+            if (!target.isAfter(now)) target = target.plusDays(1)
+            scheduleSnoozeAt(context, alarmKey, target.toInstant().toEpochMilli())
+        }
+
+        private fun scheduleSnoozeAt(context: Context, alarmKey: String, triggerAt: Long) {
             val appContext = context.applicationContext
             val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return
-            val triggerAt = System.currentTimeMillis() + delayMinutes * 60_000L
             val snoozeKey = alarmKey + "|snooze|" + triggerAt
             val intent = Intent(appContext, ReminderReceiver::class.java).apply {
                 action = NotificationHelper.ACTION_REMINDER

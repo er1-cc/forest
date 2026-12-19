@@ -38,6 +38,7 @@ object BackupCodec {
                 put("notifyEnabled", event.notifyEnabled)
                 put("offsets", event.offsets)
                 put("reminderTime", event.reminderTime)
+                put("color", event.color)
                 put("createdAt", event.createdAt)
                 put("updatedAt", event.updatedAt)
             })
@@ -139,6 +140,7 @@ object BackupCodec {
                 reminderTime = ReminderRules.formatTime(
                     ReminderRules.parseTime(obj.optString("reminderTime", ReminderRules.DEFAULT_TIME))
                 ),
+                color = com.forest.app.domain.EventColors.normalize(obj.optString("color", "")),
                 createdAt = obj.optLong("createdAt", now),
                 updatedAt = obj.optLong("updatedAt", now)
             )

@@ -10,6 +10,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +75,7 @@ private data class SearchHit(
     val subtitle: String
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
     events: List<EventEntity>,
@@ -89,6 +93,8 @@ fun SearchScreen(
     val today = rememberToday()
     val localized = remember(context) { LocaleHelper.localized(context) }
     var query by rememberSaveable { mutableStateOf("") }
+    var typeFilter by rememberSaveable { mutableStateOf("all") }
+    var dateFilter by rememberSaveable { mutableStateOf("any") }
     val focusRequester = remember { FocusRequester() }
 
     BackHandler(onBack = onClose)
@@ -117,7 +123,7 @@ fun SearchScreen(
                 val date = if (rule == RepeatRules.NONE) event.start()
                 else RepeatRules.nextOnOrAfter(event.start(), rule, today)
                 val repeatText = if (rule != RepeatRules.NONE) {
-                    localized.getString(repeatLabelRes(rule))
+                    repeatLabel(localized, rule)
                 } else ""
                 val subtitle = listOf(event.note.trim(), repeatText).filter { it.isNotBlank() }.joinToString(" · ")
                 result += SearchHit(
@@ -190,6 +196,24 @@ fun SearchScreen(
         result.sortedWith(compareBy({ it.date }, { it.type.ordinal }, { it.title.lowercase(locale) }))
     }
 
+    val visibleHits = remember(hits, typeFilter, dateFilter, today) {
+        hits.filter { hit ->
+            val typeOk = when (typeFilter) {
+                "event" -> hit.type == HitType.EVENT
+                "task" -> hit.type == HitType.TASK
+                "note" -> hit.type == HitType.NOTE
+                "holiday" -> hit.type == HitType.HOLIDAY
+                else -> true
+            }
+            val dateOk = when (dateFilter) {
+                "upcoming" -> !hit.date.isBefore(today)
+                "past" -> hit.date.isBefore(today)
+                else -> true
+            }
+            typeOk && dateOk
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -229,9 +253,45 @@ fun SearchScreen(
             )
         }
 
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            val types = listOf(
+                "all" to R.string.search_filter_all,
+                "event" to R.string.search_filter_events,
+                "task" to R.string.search_filter_tasks,
+                "note" to R.string.search_filter_notes,
+                "holiday" to R.string.search_filter_holidays
+            )
+            types.forEach { (key, labelRes) ->
+                FilterChip(
+                    selected = typeFilter == key,
+                    onClick = { typeFilter = key },
+                    label = { Text(stringResource(labelRes)) }
+                )
+            }
+            val dates = listOf(
+                "any" to R.string.search_filter_any_date,
+                "upcoming" to R.string.search_filter_upcoming,
+                "past" to R.string.search_filter_past
+            )
+            dates.forEach { (key, labelRes) ->
+                FilterChip(
+                    selected = dateFilter == key,
+                    onClick = { dateFilter = key },
+                    label = { Text(stringResource(labelRes)) }
+                )
+            }
+        }
+        Spacer(Modifier.width(4.dp))
+
         val searchMode = when {
             needle.isEmpty() -> 0
-            hits.isEmpty() -> 1
+            visibleHits.isEmpty() -> 1
             else -> 2
         }
         AnimatedContent(
@@ -277,7 +337,7 @@ fun SearchScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(
-                        hits,
+                        visibleHits,
                         key = { "${it.type}-${it.id}-${it.holidayId}-${it.date}" }
                     ) { hit ->
                         SearchHitCard(

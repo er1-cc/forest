@@ -12,6 +12,7 @@ import com.forest.app.data.HolidayPrefEntity
 import com.forest.app.data.LocaleHelper
 import com.forest.app.data.NoteEntity
 import com.forest.app.data.TaskEntity
+import com.forest.app.domain.IcsCodec
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.RepeatRules
 import com.forest.app.reminders.ReminderScheduler
@@ -30,6 +31,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
+
+data class UndoAction(
+    val id: Long,
+    val messageRes: Int,
+    val restore: suspend () -> Unit
+)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ForestApp
@@ -53,6 +60,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     val updateState: MutableStateFlow<UpdateUiState> = MutableStateFlow(UpdateUiState.Idle)
+    val undo: MutableStateFlow<UndoAction?> = MutableStateFlow(null)
+
+    private suspend fun offerUndo(messageRes: Int, restore: suspend () -> Unit) {
+        withContext(Dispatchers.Main) {
+            undo.value = UndoAction(System.nanoTime(), messageRes, restore)
+        }
+    }
+
+    fun performUndo(id: Long) {
+        val item = undo.value
+        if (item == null || item.id != id) return
+        undo.value = null
+        io {
+            item.restore()
+            refreshEverything()
+        }
+    }
+
+    fun dismissUndo(id: Long) {
+        if (undo.value?.id == id) undo.value = null
+    }
     private var autoUpdateChecked = false
     private var updateFile: File? = null
 
@@ -76,6 +104,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteEvent(event: EventEntity) = io {
         db.eventDao().delete(event)
+        offerUndo(R.string.undo_event_deleted) { db.eventDao().insert(event) }
         refreshEverything()
     }
 
@@ -97,6 +126,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteTask(task: TaskEntity) = io {
         db.taskDao().delete(task)
+        offerUndo(R.string.undo_task_deleted) { db.taskDao().insert(task) }
         refreshEverything()
     }
 
@@ -153,8 +183,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         db.noteDao().update(existing.copy(pinned = pinned, updatedAt = System.currentTimeMillis()))
     }
 
-    fun deleteNote(id: Long) = io {
+    fun deleteNote(id: Long, undoable: Boolean = true) = io {
+        val existing = if (undoable) db.noteDao().getById(id) else null
         db.noteDao().deleteById(id)
+        if (existing != null) {
+            offerUndo(R.string.undo_note_deleted) { db.noteDao().insert(existing) }
+        }
     }
 
     fun saveHolidayPref(holidayId: String, enabled: Boolean, offsets: String, reminderTime: String) = io {
@@ -301,6 +335,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }.getOrNull()
             withContext(Dispatchers.Main) { onResult(text) }
+        }
+    }
+
+    fun exportIcs(onResult: (String?) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val text = runCatching { IcsCodec.encode(db.eventDao().getAll()) }.getOrNull()
+            withContext(Dispatchers.Main) { onResult(text) }
+        }
+    }
+
+    fun importIcs(raw: String, onResult: (Int) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val count = runCatching {
+                val parsed = IcsCodec.decode(raw)
+                parsed.forEach { db.eventDao().insert(it) }
+                refreshEverything()
+                parsed.size
+            }.getOrDefault(-1)
+            withContext(Dispatchers.Main) { onResult(count) }
         }
     }
 

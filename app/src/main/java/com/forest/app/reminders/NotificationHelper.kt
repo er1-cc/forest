@@ -47,6 +47,7 @@ object NotificationHelper {
     const val ACTION_NOTIFICATION_DONE = "com.forest.app.action.NOTIFICATION_DONE"
     const val ACTION_NOTIFICATION_SNOOZE = "com.forest.app.action.NOTIFICATION_SNOOZE"
     const val EXTRA_ALARM_KEY = "alarm_key"
+    const val EXTRA_SNOOZE_MINUTES = "snooze_minutes"
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -150,17 +151,25 @@ object NotificationHelper {
             builder.addAction(R.drawable.ic_check, res.getString(R.string.notif_action_done), donePending)
         }
 
-        val snoozeIntent = Intent(ctx, ReminderReceiver::class.java).apply {
-            action = ACTION_NOTIFICATION_SNOOZE
-            putExtra(EXTRA_ALARM_KEY, alarmKey)
-        }
-        val snoozePending = PendingIntent.getBroadcast(
-            ctx,
-            alarmKey.hashCode() * 31 + 2,
-            snoozeIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val snoozeOptions = listOf(
+            Triple(R.string.notif_action_snooze_10, 10, 2),
+            Triple(R.string.notif_action_snooze_1h, 60, 3),
+            Triple(R.string.notif_action_snooze_morning, 0, 4)
         )
-        builder.addAction(R.drawable.ic_snooze, res.getString(R.string.notif_action_snooze), snoozePending)
+        snoozeOptions.forEach { (labelRes, minutes, slot) ->
+            val snoozeIntent = Intent(ctx, ReminderReceiver::class.java).apply {
+                action = ACTION_NOTIFICATION_SNOOZE
+                putExtra(EXTRA_ALARM_KEY, alarmKey)
+                putExtra(EXTRA_SNOOZE_MINUTES, minutes)
+            }
+            val snoozePending = PendingIntent.getBroadcast(
+                ctx,
+                alarmKey.hashCode() * 31 + slot,
+                snoozeIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(R.drawable.ic_snooze, res.getString(labelRes), snoozePending)
+        }
 
         return builder.build()
     }

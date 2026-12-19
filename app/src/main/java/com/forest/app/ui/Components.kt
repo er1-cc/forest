@@ -1,5 +1,6 @@
 package com.forest.app.ui
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -52,7 +53,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -60,13 +67,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.forest.app.R
+import com.forest.app.domain.EventColors
 import com.forest.app.domain.LeadTime
 import com.forest.app.domain.LeadUnit
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.RepeatRules
 import kotlinx.coroutines.delay
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.format.TextStyle
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
@@ -127,8 +137,32 @@ fun repeatLabelRes(rule: String): Int = when (RepeatRules.normalize(rule)) {
     else -> R.string.repeat_none
 }
 
+fun repeatLabel(context: Context, rule: String): String {
+    val clean = RepeatRules.normalize(rule)
+    return when {
+        clean in RepeatRules.all -> context.getString(repeatLabelRes(clean))
+        clean.startsWith(RepeatRules.PREFIX_DAYS) -> context.getString(
+            R.string.repeat_every_n_days, RepeatRules.customValue(clean) ?: 1
+        )
+        clean.startsWith(RepeatRules.PREFIX_WEEKS) -> context.getString(
+            R.string.repeat_every_n_weeks, RepeatRules.customValue(clean) ?: 1
+        )
+        clean.startsWith(RepeatRules.PREFIX_MONTHS) -> context.getString(
+            R.string.repeat_every_n_months, RepeatRules.customValue(clean) ?: 1
+        )
+        clean.startsWith(RepeatRules.PREFIX_WEEKDAYS) -> {
+            val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+            val names = RepeatRules.selectedWeekdays(clean).sorted().joinToString(", ") { day ->
+                DayOfWeek.of(day).getDisplayName(TextStyle.SHORT, locale)
+            }
+            context.getString(R.string.repeat_on_weekdays, names)
+        }
+        else -> context.getString(R.string.repeat_custom)
+    }
+}
+
 @Composable
-fun repeatLabel(rule: String): String = stringResource(repeatLabelRes(rule))
+fun repeatLabel(rule: String): String = repeatLabel(LocalContext.current, rule)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -138,6 +172,7 @@ fun RepeatRuleChips(
     modifier: Modifier = Modifier
 ) {
     val clean = RepeatRules.normalize(selected)
+    var showCustom by remember { mutableStateOf(false) }
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -152,6 +187,204 @@ fun RepeatRuleChips(
                     { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null
             )
+        }
+        FilterChip(
+            selected = RepeatRules.isCustom(clean),
+            onClick = { showCustom = true },
+            label = { Text(stringResource(R.string.repeat_custom)) },
+            leadingIcon = if (RepeatRules.isCustom(clean)) {
+                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+            } else null
+        )
+    }
+
+    if (showCustom) {
+        CustomRepeatDialog(
+            initial = clean,
+            onDismiss = { showCustom = false },
+            onPick = { rule ->
+                onSelect(rule)
+                showCustom = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CustomRepeatDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val locale = currentLocale()
+    var mode by remember {
+        mutableStateOf(
+            when {
+                initial.startsWith(RepeatRules.PREFIX_WEEKDAYS) -> 3
+                initial.startsWith(RepeatRules.PREFIX_WEEKS) -> 1
+                initial.startsWith(RepeatRules.PREFIX_MONTHS) -> 2
+                else -> 0
+            }
+        )
+    }
+    var amount by remember { mutableStateOf((RepeatRules.customValue(initial) ?: 2).toString()) }
+    var days by remember {
+        mutableStateOf(
+            RepeatRules.selectedWeekdays(initial).ifEmpty { setOf(LocalDate.now().dayOfWeek.value) }
+        )
+    }
+    val number = amount.toIntOrNull()
+    val limit = when (mode) { 0 -> 365; 1 -> 52; 2 -> 24; else -> 1 }
+    val valid = if (mode == 3) days.isNotEmpty() else number != null && number in 1..limit
+    val candidate = when {
+        mode == 0 -> RepeatRules.everyDays(number ?: 1)
+        mode == 1 -> RepeatRules.everyWeeks(number ?: 1)
+        mode == 2 -> RepeatRules.everyMonths(number ?: 1)
+        else -> RepeatRules.onWeekdays(days)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.repeat_custom_title)) },
+        text = {
+            Column {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val modes = listOf(
+                        R.string.repeat_unit_days,
+                        R.string.repeat_unit_weeks,
+                        R.string.repeat_unit_months,
+                        R.string.repeat_unit_weekdays
+                    )
+                    modes.forEachIndexed { index, labelRes ->
+                        FilterChip(
+                            selected = mode == index,
+                            onClick = { mode = index },
+                            label = { Text(stringResource(labelRes)) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                if (mode == 3) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (1..7).forEach { day ->
+                            val selectedDay = day in days
+                            FilterChip(
+                                selected = selectedDay,
+                                onClick = {
+                                    days = if (selectedDay) days - day else days + day
+                                },
+                                label = {
+                                    Text(
+                                        DayOfWeek.of(day)
+                                            .getDisplayName(TextStyle.NARROW, locale)
+                                            .uppercase(locale)
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    if (days.isEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.repeat_pick_days),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = amount,
+                        onValueChange = { input ->
+                            if (input.length <= 3 && input.all { it.isDigit() }) amount = input
+                        },
+                        label = { Text(stringResource(R.string.repeat_every_amount)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (valid && candidate != RepeatRules.NONE) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = repeatLabel(context, candidate),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = valid && candidate != RepeatRules.NONE,
+                onClick = { onPick(candidate) }
+            ) { Text(stringResource(R.string.action_ok)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
+@StringRes
+private fun colorLabelRes(key: String): Int = when (EventColors.normalize(key)) {
+    EventColors.RED -> R.string.color_red
+    EventColors.ORANGE -> R.string.color_orange
+    EventColors.YELLOW -> R.string.color_yellow
+    EventColors.GREEN -> R.string.color_green
+    EventColors.BLUE -> R.string.color_blue
+    EventColors.PURPLE -> R.string.color_purple
+    EventColors.PINK -> R.string.color_pink
+    else -> R.string.color_default
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun EventColorPicker(
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val clean = EventColors.normalize(selected)
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        EventColors.all.forEach { key ->
+            val swatch = EventColors.argb(key)?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
+            val isSelected = clean == key
+            val description = stringResource(colorLabelRes(key))
+            Surface(
+                onClick = { onSelect(key) },
+                shape = CircleShape,
+                color = swatch,
+                border = BorderStroke(
+                    if (isSelected) 2.5.dp else 1.dp,
+                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant
+                ),
+                modifier = Modifier
+                    .size(34.dp)
+                    .semantics {
+                        contentDescription = description
+                        this.selected = isSelected
+                    }
+            ) {
+                if (isSelected) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = if (swatch.luminance() > 0.55f) Color.Black else Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }

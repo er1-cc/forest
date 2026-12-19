@@ -22,6 +22,7 @@ data class EventEntity(
     val notifyEnabled: Boolean = true,
     val offsets: String = "d3,d1",
     val reminderTime: String = "09:00",
+    @ColumnInfo(defaultValue = "") val color: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 ) {

@@ -91,6 +91,7 @@ import com.forest.app.data.AppSettings
 import com.forest.app.data.EventEntity
 import com.forest.app.data.HolidayPrefEntity
 import com.forest.app.data.TaskEntity
+import com.forest.app.domain.EventColors
 import com.forest.app.domain.ForestDates
 import com.forest.app.domain.HolidayKind
 import com.forest.app.domain.HolidayOccurrence
@@ -115,6 +116,8 @@ private data class AgendaDay(
     val events: MutableList<DayEvent> = mutableListOf(),
     val tasks: MutableList<TaskEntity> = mutableListOf()
 )
+
+private data class TileChip(val text: String, val colorKey: String?)
 
 private const val HOLIDAY_DARK_GREEN = 0xFF0D2A1B
 private const val HOLIDAY_LIGHT_GREEN = 0xFFE3F4E8
@@ -145,6 +148,7 @@ fun CalendarScreen(
     val selectedDate = runCatching { LocalDate.parse(selectedDateText) }.getOrDefault(today)
     var viewMode by rememberSaveable { mutableStateOf("month") }
     val agendaMode = viewMode == "agenda"
+    val weekMode = viewMode == "week"
 
     var showEventEditor by remember { mutableStateOf(false) }
     var editingEvent by remember { mutableStateOf<EventEntity?>(null) }
@@ -187,7 +191,11 @@ fun CalendarScreen(
             displayedMonthText = YearMonth.from(date).toString()
             selectedDateText = date.toString()
         }
-        viewMode = if (req.agenda) "agenda" else "month"
+        viewMode = when {
+            req.agenda -> "agenda"
+            req.week -> "week"
+            else -> "month"
+        }
         if (req.openNew) {
             editingEvent = null
             newEventDate = date ?: selectedDate
@@ -214,6 +222,15 @@ fun CalendarScreen(
     val sundayColor = if (darkTheme) Color(SUNDAY_RED) else Color(LIGHT_SUNDAY_RED)
 
     val sundayFirst = settings.weekStart == AppSettings.WEEK_START_SUNDAY
+    val selectedWeekStart = remember(selectedDate, sundayFirst) {
+        selectedDate.minusDays(ForestDates.weekStartOffset(selectedDate.dayOfWeek, sundayFirst).toLong())
+    }
+    val selectedWeekEnd = selectedWeekStart.plusDays(6)
+    val weekTitle = remember(selectedWeekStart, locale, today) {
+        val start = ForestDates.shortDate(selectedWeekStart, locale, includeYear = selectedWeekStart.year != today.year)
+        val end = ForestDates.shortDate(selectedWeekEnd, locale, includeYear = selectedWeekEnd.year != today.year)
+        "$start – $end"
+    }
 
     val dayHolidays = Holidays.onDate(selectedDate)
     val dayEvents = events.mapNotNull { event ->
@@ -301,7 +318,11 @@ fun CalendarScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         CalendarTopBar(
-            title = if (agendaMode) stringResource(R.string.calendar_view_agenda) else monthTitle,
+            title = when {
+                agendaMode -> stringResource(R.string.calendar_view_agenda)
+                weekMode -> weekTitle
+                else -> monthTitle
+            },
             today = today,
             darkTheme = darkTheme,
             onOpenMenu = onOpenMenu,
@@ -310,11 +331,11 @@ fun CalendarScreen(
                 jumpToToday()
                 if (agendaMode) viewMode = "month"
             },
-            onPickMonth = if (agendaMode) null else ({ showMonthPicker = true })
+            onPickMonth = if (agendaMode || weekMode) null else ({ showMonthPicker = true })
         )
 
         AnimatedContent(
-            targetState = agendaMode,
+            targetState = viewMode,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -330,8 +351,8 @@ fun CalendarScreen(
                 (enter togetherWith exit).using(SizeTransform(clip = false))
             },
             label = "calendarMode"
-        ) { agenda ->
-            if (agenda) {
+        ) { mode ->
+            if (mode == "agenda") {
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -424,7 +445,7 @@ fun CalendarScreen(
                     }
 
                     AnimatedFab(
-                        visible = agenda,
+                        visible = mode == "agenda",
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(20.dp)
@@ -438,6 +459,50 @@ fun CalendarScreen(
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
+                }
+            } else if (mode == "week") {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    WeekView(
+                        weekStart = selectedWeekStart,
+                        events = events,
+                        tasks = tasks,
+                        holidayPrefs = holidayPrefs,
+                        today = today,
+                        locale = locale,
+                        sundayColor = sundayColor,
+                        onPrevWeek = {
+                            val d = selectedDate.minusDays(7)
+                            selectedDateText = d.toString()
+                            displayedMonthText = YearMonth.from(d).toString()
+                        },
+                        onNextWeek = {
+                            val d = selectedDate.plusDays(7)
+                            selectedDateText = d.toString()
+                            displayedMonthText = YearMonth.from(d).toString()
+                        },
+                        onOpenDay = { date ->
+                            selectedDateText = date.toString()
+                            displayedMonthText = YearMonth.from(date).toString()
+                            showDayDetails = true
+                        },
+                        onToggleTask = { task, done -> viewModel.setTaskDone(task, done) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    ExtendedFloatingActionButton(
+                        onClick = {
+                            editingEvent = null
+                            newEventDate = selectedDate
+                            showEventEditor = true
+                        },
+                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                        text = { Text(stringResource(R.string.calendar_add_event)) },
+                        shape = RoundedCornerShape(50),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(20.dp)
+                    )
                 }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -679,6 +744,190 @@ fun CalendarScreen(
                 editingTask = null
             }
         )
+    }
+}
+
+@Composable
+private fun WeekView(
+    weekStart: LocalDate,
+    events: List<EventEntity>,
+    tasks: List<TaskEntity>,
+    holidayPrefs: Map<String, HolidayPrefEntity>,
+    today: LocalDate,
+    locale: Locale,
+    sundayColor: Color,
+    onPrevWeek: () -> Unit,
+    onNextWeek: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+    onToggleTask: (TaskEntity, Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val weekDays = remember(weekStart) { (0..6).map { weekStart.plusDays(it.toLong()) } }
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onPrevWeek) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowLeft,
+                        contentDescription = stringResource(R.string.calendar_week_prev),
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Surface(
+                    onClick = { onOpenDay(today) },
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_today),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onNextWeek) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.calendar_week_next),
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+        items(weekDays, key = { it }) { date ->
+            val holidays = Holidays.onDate(date)
+            val dayEvents = events.mapNotNull { event ->
+                val rule = RepeatRules.normalize(event.repeatRule)
+                RepeatRules.occurrenceStartForDay(event.start(), rule, event.end(), date)
+                    ?.let { DayEvent(event, it) }
+            }.sortedWith(
+                compareBy(
+                    { eventTime(it.event, date, it.occurrenceStart)?.toString() ?: "" },
+                    { it.event.title.lowercase(locale) }
+                )
+            )
+            val dayTasks = tasks.filter { it.due() == date }
+                .sortedWith(compareBy({ it.done }, { it.dueTime ?: "" }, { it.title.lowercase(locale) }))
+            val dayLabelColor = if (date.dayOfWeek == DayOfWeek.SUNDAY) sundayColor else MaterialTheme.colorScheme.onSurface
+            Surface(
+                onClick = { onOpenDay(date) },
+                shape = RoundedCornerShape(24.dp),
+                color = if (date == today) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.32f)
+                else MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = ForestDates.capitalize(
+                                date.dayOfWeek.getDisplayName(TextStyle.FULL, locale),
+                                locale
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = dayLabelColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = ForestDates.shortDate(date, locale, includeYear = date.year != today.year),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (holidays.isEmpty() && dayEvents.isEmpty() && dayTasks.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.calendar_day_no_plans),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    } else {
+                        holidays.forEach { occurrence ->
+                            Row(
+                                modifier = Modifier.padding(top = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(occurrence.holiday.nameRes),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        dayEvents.forEach { item ->
+                            val custom = EventColors.argb(item.event.color)?.let { Color(it) }
+                            val accent = custom ?: MaterialTheme.colorScheme.primary
+                            val time = eventTime(item.event, date, item.occurrenceStart)
+                            Row(
+                                modifier = Modifier.padding(top = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(4.dp)
+                                        .height(16.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(accent)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = time?.let { ReminderRules.formatTime(it) }
+                                        ?: stringResource(R.string.event_all_day),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = accent,
+                                    modifier = Modifier.width(58.dp)
+                                )
+                                Text(
+                                    text = item.event.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        dayTasks.forEach { task ->
+                            Row(
+                                modifier = Modifier.padding(top = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = task.done,
+                                    onCheckedChange = { done -> onToggleTask(task, done) },
+                                    modifier = Modifier.size(34.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = task.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    textDecoration = if (task.done) TextDecoration.LineThrough else null,
+                                    color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1084,7 +1333,7 @@ private fun DayTile(
 
     val holidayNames = holidays.map { stringResource(it.holiday.nameRes) }
     val chips = buildList {
-        addAll(holidayNames)
+        holidayNames.forEach { add(TileChip(it, null)) }
         events.sortedWith(
             compareBy(
                 { eventTime(it.event, date, it.occurrenceStart)?.toString() ?: "" },
@@ -1092,11 +1341,11 @@ private fun DayTile(
             )
         ).forEach { item ->
             val time = eventTime(item.event, date, item.occurrenceStart)?.let { ReminderRules.formatTime(it) }
-            add(if (time != null) "$time ${item.event.title}" else item.event.title)
+            add(TileChip(if (time != null) "$time ${item.event.title}" else item.event.title, item.event.color))
         }
         tasks.sortedWith(compareBy({ it.dueTime ?: "" }, { it.title.lowercase(locale) })).forEach { task ->
             val time = task.dueLocalTime()?.let { ReminderRules.formatTime(it) }
-            add(if (time != null) "$time ${task.title}" else task.title)
+            add(TileChip(if (time != null) "$time ${task.title}" else task.title, null))
         }
     }
     val description = buildString {
@@ -1148,9 +1397,14 @@ private fun DayTile(
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             chips.take(2).forEach { chip ->
+                val custom = EventColors.argb(chip.colorKey)?.let { Color(it) }
+                val bg = if (custom != null) custom.copy(alpha = if (inMonth) 0.28f else 0.14f) else chipBg
+                val fg = if (custom != null) (
+                    if (inMonth) custom else custom.copy(alpha = 0.45f)
+                ) else chipText
                 Text(
-                    text = chip,
-                    color = chipText,
+                    text = chip.text,
+                    color = fg,
                     fontSize = 10.sp,
                     lineHeight = 11.5.sp,
                     fontWeight = FontWeight.Medium,
@@ -1159,7 +1413,7 @@ private fun DayTile(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(5.dp))
-                        .background(chipBg)
+                        .background(bg)
                         .padding(horizontal = 4.dp, vertical = 2.dp)
                 )
             }
@@ -1329,10 +1583,22 @@ private fun EventCard(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.Top
         ) {
+            val customColor = EventColors.argb(event.color)?.let { Color(it) }
+            if (customColor != null) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .width(4.dp)
+                        .height(18.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(customColor)
+                )
+                Spacer(Modifier.width(6.dp))
+            }
             Text(
                 text = time?.let { ReminderRules.formatTime(it) } ?: stringResource(R.string.event_all_day),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = customColor ?: MaterialTheme.colorScheme.primary,
                 modifier = Modifier.width(68.dp)
             )
             Spacer(Modifier.width(8.dp))

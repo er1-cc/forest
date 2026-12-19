@@ -378,4 +378,92 @@
     <string name="update_error_download">Nepavyko atsisiųsti naujinio. Bandykite vėliau.</string>
     <string name="update_error_verify">Atsisiųstas naujinys netinkamas ir buvo pašalintas.</string>
     <string name="update_error_install">Nepavyko atidaryti „Android“ diegimo programos.</string>
+    <!-- Undo -->
+    <string name="action_undo">Anuliuoti</string>
+    <string name="undo_event_deleted">Įvykis ištrintas</string>
+    <string name="undo_task_deleted">Užduotis ištrinta</string>
+    <string name="undo_note_deleted">Pastaba ištrinta</string>
+
+    <!-- Custom repeats -->
+    <string name="repeat_custom">Pasirinktinis…</string>
+    <string name="repeat_custom_title">Pasirinktinis kartojimas</string>
+    <string name="repeat_every_n_days">Kas %1$d d.</string>
+    <string name="repeat_every_n_weeks">Kas %1$d sav.</string>
+    <string name="repeat_every_n_months">Kas %1$d mėn.</string>
+    <string name="repeat_on_weekdays">Kas savaitę: %1$s</string>
+    <string name="repeat_unit_days">Dienos</string>
+    <string name="repeat_unit_weeks">Savaitės</string>
+    <string name="repeat_unit_months">Mėnesiai</string>
+    <string name="repeat_unit_weekdays">Savaitės dienos</string>
+    <string name="repeat_every_amount">Kartoti kas</string>
+    <string name="repeat_pick_days">Pasirinkite bent vieną dieną.</string>
+
+    <!-- Event colours -->
+    <string name="event_color">Spalva</string>
+    <string name="color_default">Numatytoji spalva</string>
+    <string name="color_red">Raudona</string>
+    <string name="color_orange">Oranžinė</string>
+    <string name="color_yellow">Geltona</string>
+    <string name="color_green">Žalia</string>
+    <string name="color_blue">Mėlyna</string>
+    <string name="color_purple">Violetinė</string>
+    <string name="color_pink">Rožinė</string>
+
+    <!-- Week view -->
+    <string name="calendar_view_week">Savaitė</string>
+    <string name="calendar_week_prev">Ankstesnė savaitė</string>
+    <string name="calendar_week_next">Kita savaitė</string>
+    <string name="calendar_day_no_plans">Nėra planų</string>
+
+    <!-- Search filters -->
+    <string name="search_filter_all">Visi</string>
+    <string name="search_filter_events">Įvykiai</string>
+    <string name="search_filter_tasks">Užduotys</string>
+    <string name="search_filter_notes">Pastabos</string>
+    <string name="search_filter_holidays">Šventės</string>
+    <string name="search_filter_any_date">Bet kokia data</string>
+    <string name="search_filter_upcoming">Būsimos</string>
+    <string name="search_filter_past">Praėjusios</string>
+
+    <!-- Calendar files -->
+    <string name="settings_ics">Kalendoriaus failas (.ics)</string>
+    <string name="settings_ics_text">Eksportuokite įvykius į .ics failą ir importuokite įvykius iš kitų kalendoriaus programėlių. Importuoti įvykiai pridedami; esami lieka.</string>
+    <string name="settings_ics_export">Eksportuoti .ics</string>
+    <string name="settings_ics_import">Importuoti .ics</string>
+    <string name="ics_success_export">Kalendoriaus failas išsaugotas</string>
+    <string name="ics_error_export">Nepavyko išsaugoti kalendoriaus failo.</string>
+    <string name="ics_error_import">Nepavyko perskaityti kalendoriaus failo.</string>
+    <string name="ics_success_import">Importuota įvykių: %1$d</string>
+    <string name="ics_no_events">Faile nerasta įvykių.</string>
+
+    <!-- App lock -->
+    <string name="settings_security">Sauga</string>
+    <string name="settings_app_lock">Programėlės užraktas</string>
+    <string name="settings_app_lock_desc">Paleidus „Forest“, prašykite 4 skaitmenų PIN kodo.</string>
+    <string name="settings_change_pin">Keisti PIN</string>
+    <string name="lock_title">„Forest“ užrakinta</string>
+    <string name="lock_prompt">Įveskite 4 skaitmenų PIN kodą</string>
+    <string name="lock_wrong">Neteisingas PIN. Bandykite dar kartą.</string>
+    <string name="lock_delete">Naikinti</string>
+    <string name="lock_enable_title">Nustatyti programėlės užrakto PIN</string>
+    <string name="lock_change_title">Keisti programėlės užrakto PIN</string>
+    <string name="lock_disable_title">Išjungti programėlės užraktą</string>
+    <string name="lock_current_pin">Dabartinis PIN</string>
+    <string name="lock_new_pin">Naujas PIN</string>
+    <string name="lock_confirm_pin">Patvirtinti PIN</string>
+    <string name="lock_error_length">Įveskite 4 skaitmenis.</string>
+    <string name="lock_error_confirm">PIN kodai nesutampa.</string>
+    <string name="lock_error_wrong">Neteisingas PIN.</string>
+    <string name="lock_pin_saved">Programėlės užraktas įjungtas</string>
+    <string name="lock_pin_disabled">Programėlės užraktas išjungtas</string>
+
+    <!-- Notification snooze choices -->
+    <string name="notif_action_snooze_10">Atidėti 10 min.</string>
+    <string name="notif_action_snooze_1h">Atidėti 1 val.</string>
+    <string name="notif_action_snooze_morning">Rytoj 9:00</string>
+
+    <!-- Week widget -->
+    <string name="widget_week_label">Savaitė</string>
+    <string name="widget_week_desc">Ši savaitė iš karto</string>
+    <string name="widget_add_event_desc">Pridėti įvykį</string>
 </resources>

@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [EventEntity::class, TaskEntity::class, NoteEntity::class, HolidayPrefEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class ForestDatabase : RoomDatabase() {
@@ -31,13 +31,19 @@ abstract class ForestDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE events ADD COLUMN color TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun get(context: Context): ForestDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     ForestDatabase::class.java,
                     "forest.db"
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
             }
     }
 }
