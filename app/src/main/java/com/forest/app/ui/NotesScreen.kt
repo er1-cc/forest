@@ -369,8 +369,8 @@ private fun NoteEditor(
 
     fun insertText(token: String) {
         val text = bodyValue.text
-        val start = bodyValue.selection.start.coerceIn(0, text.length)
-        val end = bodyValue.selection.end.coerceIn(0, text.length)
+        val start = minOf(bodyValue.selection.start, bodyValue.selection.end).coerceIn(0, text.length)
+        val end = maxOf(bodyValue.selection.start, bodyValue.selection.end).coerceIn(0, text.length)
         val newText = text.replaceRange(start, end, token)
         bodyValue = TextFieldValue(newText, TextRange(start + token.length))
     }
@@ -387,8 +387,8 @@ private fun NoteEditor(
 
     fun applyBold() {
         val text = bodyValue.text
-        val start = bodyValue.selection.start.coerceIn(0, text.length)
-        val end = bodyValue.selection.end.coerceIn(0, text.length)
+        val start = minOf(bodyValue.selection.start, bodyValue.selection.end).coerceIn(0, text.length)
+        val end = maxOf(bodyValue.selection.start, bodyValue.selection.end).coerceIn(0, text.length)
         if (start == end) {
             val newText = text.substring(0, start) + "****" + text.substring(start)
             bodyValue = TextFieldValue(newText, TextRange(start + 2))

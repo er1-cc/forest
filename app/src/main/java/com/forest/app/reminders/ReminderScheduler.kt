@@ -34,6 +34,7 @@ class ReminderScheduler(context: Context) {
         val zone = ZoneId.systemDefault()
         val today = now.toLocalDate()
         val horizon = today.plusDays(REPEAT_HORIZON_DAYS)
+        val scheduleUntil = now.plusDays(REPEAT_SCHEDULE_WINDOW_DAYS)
         val db = ForestDatabase.get(appContext)
         val settings = SettingsRepository(appContext).get()
 
@@ -61,7 +62,7 @@ class ReminderScheduler(context: Context) {
                     spec = event.reminderSpec(),
                     zone = zone,
                     now = now
-                ).forEach { trigger ->
+                ).filter { rule == RepeatRules.NONE || it.at.isBefore(scheduleUntil) }.forEach { trigger ->
                     val key = AlarmTarget.Event(event.id, occurrenceDate, trigger.token).encode()
                     scheduleAlarm(alarmManager, key, trigger.at.toInstant().toEpochMilli())
                 }
@@ -84,10 +85,10 @@ class ReminderScheduler(context: Context) {
             }
         }
 
-        // Holidays repeat every year. Schedule this year and next year so New Year's Day
-        // reminders are already set in late December.
+        // Holidays repeat every year. Look far enough ahead for the longest reminder lead time,
+        // so a 365-day reminder for next year's holiday is set in good time.
         val holidayPrefs = db.holidayPrefDao().getAll().associateBy { it.holidayId }
-        val end = LocalDate.of(today.year + 1, 12, 31)
+        val end = today.plusDays(REPEAT_HORIZON_DAYS)
         Holidays.occurrences(today, end).forEach { occurrence ->
             val pref = holidayPrefs[occurrence.holiday.id]
             val spec = pref?.reminderSpec() ?: ReminderSpec(
@@ -173,8 +174,10 @@ class ReminderScheduler(context: Context) {
     companion object {
         private val syncMutex = Mutex()
         private const val MIDNIGHT_REQUEST_CODE = 0x4D4944 // "MID"
-        private const val REPEAT_HORIZON_DAYS = 120L
-        private const val REPEAT_OCCURRENCE_LIMIT = 8
+        // The longest reminder lead is 365 days, plus 7 days for hour-based lead times.
+        private const val REPEAT_HORIZON_DAYS = 372L
+        private const val REPEAT_OCCURRENCE_LIMIT = 400
+        private const val REPEAT_SCHEDULE_WINDOW_DAYS = 32L
         const val SNOOZE_MINUTES = 60L
 
         fun canScheduleExact(context: Context): Boolean {
@@ -188,6 +191,7 @@ class ReminderScheduler(context: Context) {
             val appContext = context.applicationContext
             val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return
             val triggerAt = System.currentTimeMillis() + delayMinutes * 60_000L
+            val snoozeKey = alarmKey + "|snooze|" + triggerAt
             val intent = Intent(appContext, ReminderReceiver::class.java).apply {
                 action = NotificationHelper.ACTION_REMINDER
                 putExtra(NotificationHelper.EXTRA_ALARM_KEY, alarmKey)
@@ -195,7 +199,7 @@ class ReminderScheduler(context: Context) {
             }
             val pending = PendingIntent.getBroadcast(
                 appContext,
-                (alarmKey + "|snooze|" + triggerAt).hashCode(),
+                snoozeKey.hashCode(),
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -205,9 +209,11 @@ class ReminderScheduler(context: Context) {
                 } else {
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
                 }
+                AlarmStore.add(appContext, snoozeKey)
             } catch (_: SecurityException) {
                 runCatching {
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+                    AlarmStore.add(appContext, snoozeKey)
                 }
             }
         }

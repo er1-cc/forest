@@ -416,8 +416,8 @@ fun TaskEditorSheet(
     var repeatRule by remember { mutableStateOf(RepeatRules.normalize(initial?.repeatRule)) }
     var tag by remember { mutableStateOf(initial?.tag ?: "") }
     var notifyEnabled by remember { mutableStateOf(initial?.notifyEnabled ?: true) }
-    var offsets by remember { mutableStateOf(initial?.offsets ?: "h0") }
-    var reminderTime by remember { mutableStateOf(initial?.reminderTime ?: "09:00") }
+    var offsets by remember { mutableStateOf(initial?.offsets ?: defaultOffsets) }
+    var reminderTime by remember { mutableStateOf(initial?.reminderTime ?: defaultTime) }
     var titleError by remember { mutableStateOf(false) }
 
     var showDatePicker by remember { mutableStateOf(false) }

@@ -22,6 +22,11 @@ class ForestApp : Application() {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Runs work that must finish even if the screen that started it is recreated. */
+    fun launchBackground(block: suspend () -> Unit) {
+        appScope.launch { block() }
+    }
+
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)

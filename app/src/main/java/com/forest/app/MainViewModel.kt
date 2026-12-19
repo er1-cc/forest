@@ -176,9 +176,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         WidgetUpdater.updateAll(app)
     }
 
-    fun persistLanguage(tag: String) = io {
-        container.settings.setLanguage(tag)
-        refreshEverything()
+    fun persistLanguage(tag: String) {
+        // Use the app scope so the write is not cancelled when the activity recreates.
+        app.launchBackground {
+            container.settings.setLanguage(tag)
+            refreshEverything()
+        }
     }
 
     fun setDefaultReminders(offsets: String, time: String) = io {

@@ -298,7 +298,7 @@ object WidgetSupport {
         else -> localized.getString(R.string.widget_next_in_days, name, days.toInt())
     }
 
-    /** Earliest upcoming public holiday, commemorative day or user event, including today. */
+    /** Earliest upcoming public holiday, commemorative day, user event or open to-do, including today. */
     fun nextUp(
         localized: Context,
         data: WidgetData,
@@ -330,6 +330,17 @@ object WidgetSupport {
                 bestDate = date
                 bestPriority = 1
                 bestName = event.title
+            }
+        }
+        data.tasks.filter { !it.done }.forEach { task ->
+            val date = task.due()
+            if (date.isBefore(today)) return@forEach
+            val better = bestDate == null || date.isBefore(bestDate!!) ||
+                (date == bestDate && 2 < bestPriority)
+            if (better) {
+                bestDate = date
+                bestPriority = 2
+                bestName = task.title
             }
         }
         val name = bestName ?: return null

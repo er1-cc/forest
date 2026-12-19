@@ -1,5 +1,6 @@
 package com.forest.app.data
 
+import com.forest.app.domain.ReminderRules
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -130,8 +131,11 @@ object BackupCodec {
                 endTime = endTime,
                 repeatRule = com.forest.app.domain.RepeatRules.normalize(obj.optString("repeatRule")),
                 notifyEnabled = obj.optBoolean("notifyEnabled", true),
-                offsets = obj.optString("offsets", "d3,d1"),
-                reminderTime = obj.optString("reminderTime", "09:00"),
+                offsets = ReminderRules.encode(ReminderRules.decode(obj.optString("offsets", ReminderRules.DEFAULT_OFFSETS)))
+                    .ifEmpty { ReminderRules.DEFAULT_OFFSETS },
+                reminderTime = ReminderRules.formatTime(
+                    ReminderRules.parseTime(obj.optString("reminderTime", ReminderRules.DEFAULT_TIME))
+                ),
                 createdAt = obj.optLong("createdAt", now),
                 updatedAt = obj.optLong("updatedAt", now)
             )
@@ -154,8 +158,11 @@ object BackupCodec {
                 repeatRule = com.forest.app.domain.RepeatRules.normalize(obj.optString("repeatRule")),
                 tag = obj.optString("tag"),
                 notifyEnabled = obj.optBoolean("notifyEnabled", true),
-                offsets = obj.optString("offsets", "h0"),
-                reminderTime = obj.optString("reminderTime", "09:00"),
+                offsets = ReminderRules.encode(ReminderRules.decode(obj.optString("offsets", "h0")))
+                    .ifEmpty { "h0" },
+                reminderTime = ReminderRules.formatTime(
+                    ReminderRules.parseTime(obj.optString("reminderTime", ReminderRules.DEFAULT_TIME))
+                ),
                 completedAt = if (obj.has("completedAt") && !obj.isNull("completedAt")) {
                     obj.optLong("completedAt", now)
                 } else null,
@@ -188,8 +195,11 @@ object BackupCodec {
             holidayPrefs += HolidayPrefEntity(
                 holidayId = holidayId,
                 notifyEnabled = obj.optBoolean("notifyEnabled", true),
-                offsets = obj.optString("offsets", "d3,d1"),
-                reminderTime = obj.optString("reminderTime", "09:00")
+                offsets = ReminderRules.encode(ReminderRules.decode(obj.optString("offsets", ReminderRules.DEFAULT_OFFSETS)))
+                    .ifEmpty { ReminderRules.DEFAULT_OFFSETS },
+                reminderTime = ReminderRules.formatTime(
+                    ReminderRules.parseTime(obj.optString("reminderTime", ReminderRules.DEFAULT_TIME))
+                )
             )
         }
 
@@ -201,12 +211,18 @@ object BackupCodec {
         val theme = settingsObj.optString("theme", defaults.theme)
             .takeIf { it == AppSettings.THEME_SYSTEM || it == AppSettings.THEME_LIGHT || it == AppSettings.THEME_DARK }
             ?: defaults.theme
+        val cleanDefaultOffsets = ReminderRules.encode(
+            ReminderRules.decode(settingsObj.optString("defaultOffsets", defaults.defaultOffsets))
+        ).ifEmpty { defaults.defaultOffsets }
+        val cleanDefaultTime = ReminderRules.formatTime(
+            ReminderRules.parseTime(settingsObj.optString("defaultTime", defaults.defaultTime))
+        )
         val settings = AppSettings(
             language = language,
             theme = theme,
-            dynamicColor = settingsObj.optBoolean("dynamicColor", true),
-            defaultOffsets = settingsObj.optString("defaultOffsets", defaults.defaultOffsets),
-            defaultTime = settingsObj.optString("defaultTime", defaults.defaultTime)
+            dynamicColor = settingsObj.optBoolean("dynamicColor", defaults.dynamicColor),
+            defaultOffsets = cleanDefaultOffsets,
+            defaultTime = cleanDefaultTime
         )
 
         return BackupData(events, tasks, notes, holidayPrefs, settings)

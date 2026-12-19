@@ -262,8 +262,18 @@ fun CalendarScreen(
         dayHolidays.isNotEmpty() -> stringResource(dayHolidays.first().holiday.nameRes)
         dayEvents.isNotEmpty() -> {
             val first = dayEvents.first()
-            val time = eventTime(first.event, selectedDate, first.occurrenceStart)?.let { ReminderRules.formatTime(it) }
-            if (time != null) "$time ${first.event.title}" else first.event.title
+            val startTime = eventTime(first.event, selectedDate, first.occurrenceStart)
+            val duration = ChronoUnit.DAYS.between(first.event.start(), first.event.end()).coerceAtLeast(0)
+            val occurrenceEnd = first.occurrenceStart.plusDays(duration)
+            val endTime = if (!first.event.allDay && occurrenceEnd == selectedDate) first.event.endLocalTime() else null
+            val timeText = when {
+                startTime != null && endTime != null && first.occurrenceStart == selectedDate ->
+                    "${ReminderRules.formatTime(startTime)}–${ReminderRules.formatTime(endTime)}"
+                startTime != null -> ReminderRules.formatTime(startTime)
+                endTime != null -> stringResource(R.string.calendar_until, ReminderRules.formatTime(endTime))
+                else -> null
+            }
+            if (timeText != null) "$timeText ${first.event.title}" else first.event.title
         }
         dayTasks.isNotEmpty() -> {
             val first = dayTasks.firstOrNull { !it.done } ?: dayTasks.first()
@@ -1237,13 +1247,21 @@ private fun EventCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (!occurrenceEnd.isEqual(occurrenceStart)) {
+                val endsAnotherDay = !occurrenceEnd.isEqual(occurrenceStart)
+                val endClock = if (!event.allDay) event.endLocalTime() else null
+                val untilText = when {
+                    endsAnotherDay && endClock != null -> {
+                        val dateText = ForestDates.shortDate(occurrenceEnd, locale, includeYear = occurrenceEnd.year != today.year)
+                        "$dateText · ${ReminderRules.formatTime(endClock)}"
+                    }
+                    endsAnotherDay -> ForestDates.shortDate(occurrenceEnd, locale, includeYear = occurrenceEnd.year != today.year)
+                    endClock != null -> ReminderRules.formatTime(endClock)
+                    else -> null
+                }
+                if (untilText != null) {
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = stringResource(
-                            R.string.calendar_until,
-                            ForestDates.shortDate(occurrenceEnd, locale, includeYear = occurrenceEnd.year != today.year)
-                        ),
+                        text = stringResource(R.string.calendar_until, untilText),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiary
                     )

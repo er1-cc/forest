@@ -7,6 +7,7 @@ import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import com.forest.app.R
+import com.forest.app.data.EventEntity
 import com.forest.app.data.LocaleHelper
 import com.forest.app.domain.DeepLinks
 import com.forest.app.domain.ForestDates
@@ -18,12 +19,40 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 data class TodayRow(
     val text: String,
     val dotColor: Int,
     val link: ForestDeepLink
 )
+
+private fun eventDayLabel(
+    event: EventEntity,
+    day: LocalDate,
+    localized: Context,
+    locale: Locale,
+    allDayLabel: String
+): String {
+    if (event.allDay) return allDayLabel
+    val rule = RepeatRules.normalize(event.repeatRule)
+    val occurrenceStart = RepeatRules.occurrenceStartForDay(event.start(), rule, event.end(), day)
+        ?: return event.startLocalTime()?.let { WidgetSupport.formatTime(it) } ?: allDayLabel
+    val duration = ChronoUnit.DAYS.between(event.start(), event.end()).coerceAtLeast(0)
+    val occurrenceEnd = occurrenceStart.plusDays(duration)
+    val startTime = if (day == occurrenceStart) event.startLocalTime() else null
+    val endTime = if (day == occurrenceEnd) event.endLocalTime() else null
+    return when {
+        startTime != null && endTime != null && occurrenceStart == occurrenceEnd ->
+            "${WidgetSupport.formatTime(startTime)}–${WidgetSupport.formatTime(endTime)}"
+        startTime != null -> WidgetSupport.formatTime(startTime)
+        endTime != null -> localized.getString(R.string.calendar_until, WidgetSupport.formatTime(endTime))
+        else -> localized.getString(
+            R.string.calendar_until,
+            ForestDates.shortDate(occurrenceEnd, locale, includeYear = occurrenceEnd.year != day.year)
+        )
+    }
+}
 
 private data class UpcomingCandidate(
     val date: LocalDate,
@@ -107,9 +136,9 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 data.events.filter { it.spans(today) }
                     .sortedWith(compareBy({ eventTimeOnDay(it, today) ?: "" }, { it.title.lowercase(locale) }))
                     .forEach { event ->
-                        val time = eventTimeOnDay(event, today)
+                        val label = eventDayLabel(event, today, localized, locale, allDayLabel)
                         rows += TodayRow(
-                            text = "${time?.let { WidgetSupport.formatTime(it) } ?: allDayLabel} · ${event.title}",
+                            text = "$label · ${event.title}",
                             dotColor = palette.event,
                             link = ForestDeepLink(dest = DeepLinks.EVENT, id = event.id)
                         )
@@ -159,8 +188,8 @@ class TodayWidgetProvider : AppWidgetProvider() {
                         val rule = RepeatRules.normalize(event.repeatRule)
                         val covering = RepeatRules.occurrenceStartForDay(event.start(), rule, event.end(), tomorrow)
                         val nextStart = RepeatRules.nextOnOrAfter(event.start(), rule, tomorrow)
-                        if (covering == null && nextStart.isAfter(horizon)) return@forEach
                         val date = if (covering != null) tomorrow else nextStart
+                        if (date.isBefore(tomorrow) || date.isAfter(horizon)) return@forEach
                         val occurrenceStart = covering ?: nextStart
                         val timed = date == occurrenceStart && !event.allDay && event.startLocalTime() != null
                         candidates += UpcomingCandidate(
