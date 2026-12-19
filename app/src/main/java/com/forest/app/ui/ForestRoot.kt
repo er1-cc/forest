@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -171,46 +173,8 @@ fun ForestRoot(
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (showSearch) {
-            SearchScreen(
-                events = events.orEmpty(),
-                tasks = tasks.orEmpty(),
-                notes = notes,
-                onClose = { showSearch = false },
-                onOpenEvent = { id ->
-                    showSearch = false
-                    val event = events.orEmpty().firstOrNull { it.id == id }
-                    selectedTab = ForestTab.Calendar.ordinal
-                    calendarRequest = CalendarRequest(
-                        id = System.nanoTime(),
-                        date = event?.startDate,
-                        eventId = id
-                    )
-                },
-                onOpenTask = { id ->
-                    showSearch = false
-                    selectedTab = ForestTab.Reminders.ordinal
-                    taskRequestId = id
-                },
-                onOpenNote = { id ->
-                    showSearch = false
-                    selectedTab = ForestTab.Notes.ordinal
-                    noteRequestId = id
-                },
-                onOpenHoliday = { holidayId, date ->
-                    showSearch = false
-                    selectedTab = ForestTab.Calendar.ordinal
-                    calendarRequest = CalendarRequest(
-                        id = System.nanoTime(),
-                        date = date,
-                        holidayId = holidayId,
-                        holidayDate = date
-                    )
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
+        Box(modifier = Modifier.fillMaxSize()) {
+            BackHandler(enabled = drawerState.isOpen && !showSearch) { scope.launch { drawerState.close() } }
             ModalNavigationDrawer(
                 drawerState = drawerState,
                 gesturesEnabled = true,
@@ -290,68 +254,123 @@ fun ForestRoot(
                             .navigationBarsPadding()
                             .imePadding()
                     ) {
-                        when (ForestTab.entries[selectedTab]) {
-                            ForestTab.Calendar -> CalendarScreen(
-                                viewModel = viewModel,
-                                events = events.orEmpty(),
-                                tasks = tasks.orEmpty(),
-                                holidayPrefs = holidayPrefs,
-                                settings = settings,
-                                request = calendarRequest,
-                                onRequestConsumed = { calendarRequest = null },
-                                onOpenSearch = { showSearch = true },
-                                onOpenMenu = openMenu,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                        AnimatedTabContent(
+                            selectedIndex = selectedTab,
+                            modifier = Modifier.fillMaxSize()
+                        ) { index ->
+                            when (ForestTab.entries[index]) {
+                                ForestTab.Calendar -> CalendarScreen(
+                                    viewModel = viewModel,
+                                    events = events.orEmpty(),
+                                    tasks = tasks.orEmpty(),
+                                    holidayPrefs = holidayPrefs,
+                                    settings = settings,
+                                    request = calendarRequest,
+                                    onRequestConsumed = { calendarRequest = null },
+                                    onOpenSearch = { showSearch = true },
+                                    onOpenMenu = openMenu,
+                                    modifier = Modifier.fillMaxSize()
+                                )
 
-                            ForestTab.Reminders -> RemindersScreen(
-                                viewModel = viewModel,
-                                tasks = tasks.orEmpty(),
-                                settings = settings,
-                                requestTaskId = taskRequestId,
-                                newTaskNonce = newTaskNonce,
-                                onRequestConsumed = {
-                                    taskRequestId = null
-                                    newTaskNonce = null
-                                },
-                                onOpenSearch = { showSearch = true },
-                                onOpenMenu = openMenu,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                                ForestTab.Reminders -> RemindersScreen(
+                                    viewModel = viewModel,
+                                    tasks = tasks.orEmpty(),
+                                    settings = settings,
+                                    requestTaskId = taskRequestId,
+                                    newTaskNonce = newTaskNonce,
+                                    onRequestConsumed = {
+                                        taskRequestId = null
+                                        newTaskNonce = null
+                                    },
+                                    onOpenSearch = { showSearch = true },
+                                    onOpenMenu = openMenu,
+                                    modifier = Modifier.fillMaxSize()
+                                )
 
-                            ForestTab.Notes -> NotesScreen(
-                                viewModel = viewModel,
-                                notes = notes,
-                                requestNoteId = noteRequestId,
-                                onRequestConsumed = { noteRequestId = null },
-                                onOpenDay = { date ->
-                                    selectedTab = ForestTab.Calendar.ordinal
-                                    calendarRequest = CalendarRequest(
-                                        id = System.nanoTime(),
-                                        date = date.toString()
-                                    )
-                                },
-                                onOpenSearch = { showSearch = true },
-                                onOpenMenu = openMenu,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                                ForestTab.Notes -> NotesScreen(
+                                    viewModel = viewModel,
+                                    notes = notes,
+                                    requestNoteId = noteRequestId,
+                                    onRequestConsumed = { noteRequestId = null },
+                                    onOpenDay = { date ->
+                                        selectedTab = ForestTab.Calendar.ordinal
+                                        calendarRequest = CalendarRequest(
+                                            id = System.nanoTime(),
+                                            date = date.toString()
+                                        )
+                                    },
+                                    onOpenSearch = { showSearch = true },
+                                    onOpenMenu = openMenu,
+                                    modifier = Modifier.fillMaxSize()
+                                )
 
-                            ForestTab.Settings -> SettingsScreen(
-                                viewModel = viewModel,
-                                settings = settings,
-                                onLanguageSelected = { tag ->
-                                    if (tag != settings.language) {
-                                        LocaleHelper.setLanguage(context.applicationContext, tag)
-                                        viewModel.persistLanguage(tag)
-                                        activity?.recreate()
-                                    }
-                                },
-                                onDataRestored = { activity?.recreate() },
-                                onOpenMenu = openMenu,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                                ForestTab.Settings -> SettingsScreen(
+                                    viewModel = viewModel,
+                                    settings = settings,
+                                    onLanguageSelected = { tag ->
+                                        if (tag != settings.language) {
+                                            LocaleHelper.setLanguage(context.applicationContext, tag)
+                                            viewModel.persistLanguage(tag)
+                                            activity?.recreate()
+                                        }
+                                    },
+                                    onDataRestored = { activity?.recreate() },
+                                    onOpenMenu = openMenu,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
                     }
+                }
+            }
+
+            AnimatedOverlay(
+                visible = showSearch,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) { detectTapGestures { } },
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    SearchScreen(
+                        events = events.orEmpty(),
+                        tasks = tasks.orEmpty(),
+                        notes = notes,
+                        onClose = { showSearch = false },
+                        onOpenEvent = { id ->
+                            showSearch = false
+                            val event = events.orEmpty().firstOrNull { it.id == id }
+                            selectedTab = ForestTab.Calendar.ordinal
+                            calendarRequest = CalendarRequest(
+                                id = System.nanoTime(),
+                                date = event?.startDate,
+                                eventId = id
+                            )
+                        },
+                        onOpenTask = { id ->
+                            showSearch = false
+                            selectedTab = ForestTab.Reminders.ordinal
+                            taskRequestId = id
+                        },
+                        onOpenNote = { id ->
+                            showSearch = false
+                            selectedTab = ForestTab.Notes.ordinal
+                            noteRequestId = id
+                        },
+                        onOpenHoliday = { holidayId, date ->
+                            showSearch = false
+                            selectedTab = ForestTab.Calendar.ordinal
+                            calendarRequest = CalendarRequest(
+                                id = System.nanoTime(),
+                                date = date,
+                                holidayId = holidayId,
+                                holidayDate = date
+                            )
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
         }

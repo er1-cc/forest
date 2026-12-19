@@ -1,6 +1,8 @@
 package com.forest.app.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -448,7 +450,9 @@ fun ReminderEditor(
     var showTimePicker by remember { mutableStateOf(false) }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(animationSpec = tween(240)),
         shape = RoundedCornerShape(24.dp),
         color = containerColor
     ) {

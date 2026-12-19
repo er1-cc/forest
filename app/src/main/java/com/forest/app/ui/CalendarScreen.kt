@@ -2,6 +2,20 @@
 
 package com.forest.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -200,50 +214,6 @@ fun CalendarScreen(
     val sundayColor = if (darkTheme) Color(SUNDAY_RED) else Color(LIGHT_SUNDAY_RED)
 
     val sundayFirst = settings.weekStart == AppSettings.WEEK_START_SUNDAY
-    val firstOfMonth = displayedMonth.atDay(1)
-    val gridStart = ForestDates.monthGridStart(firstOfMonth, sundayFirst)
-    val weeksCount = remember(displayedMonthText, sundayFirst) {
-        val month = YearMonth.parse(displayedMonthText)
-        val first = month.atDay(1)
-        val offset = ForestDates.weekStartOffset(first.dayOfWeek, sundayFirst)
-        (offset + month.lengthOfMonth() + 6) / 7
-    }
-    val gridDays = remember(displayedMonthText, sundayFirst) {
-        (0 until weeksCount * 7).map { gridStart.plusDays(it.toLong()) }
-    }
-    val gridEnd = gridStart.plusDays((weeksCount * 7 - 1).toLong())
-
-    val holidaysByDate = remember(displayedMonthText, sundayFirst) {
-        Holidays.occurrences(gridStart, gridEnd).groupBy { it.date }
-    }
-    val eventsByDate = remember(events, displayedMonthText, sundayFirst) {
-        val map = mutableMapOf<LocalDate, MutableList<DayEvent>>()
-        events.forEach { event ->
-            val rule = RepeatRules.normalize(event.repeatRule)
-            val duration = ChronoUnit.DAYS.between(event.start(), event.end()).coerceAtLeast(0)
-            val starts = RepeatRules.occurrenceStarts(
-                start = event.start(),
-                rule = rule,
-                from = gridStart.minusDays(duration),
-                to = gridEnd,
-                limit = 500
-            )
-            starts.forEach { occurrenceStart ->
-                var day = if (occurrenceStart.isBefore(gridStart)) gridStart else occurrenceStart
-                val occurrenceEnd = occurrenceStart.plusDays(duration)
-                val end = if (occurrenceEnd.isAfter(gridEnd)) gridEnd else occurrenceEnd
-                while (!day.isAfter(end)) {
-                    map.getOrPut(day) { mutableListOf() } += DayEvent(event, occurrenceStart)
-                    day = day.plusDays(1)
-                }
-            }
-        }
-        map
-    }
-    val tasksByDate = remember(tasks, displayedMonthText, sundayFirst) {
-        tasks.filter { !it.done && !it.due().isBefore(gridStart) && !it.due().isAfter(gridEnd) }
-            .groupBy { it.due() }
-    }
 
     val dayHolidays = Holidays.onDate(selectedDate)
     val dayEvents = events.mapNotNull { event ->
@@ -343,176 +313,201 @@ fun CalendarScreen(
             onPickMonth = if (agendaMode) null else ({ showMonthPicker = true })
         )
 
-        if (agendaMode) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (agendaDays.isEmpty()) {
-                        item {
-                            EmptyStateCard(
-                                iconRes = R.drawable.ic_calendar,
-                                title = stringResource(R.string.calendar_agenda_empty_title),
-                                body = stringResource(R.string.calendar_agenda_empty_body)
-                            )
-                        }
-                    } else {
-                        agendaDays.forEach { day ->
-                            item(key = "agenda-header-${day.date}") {
-                                val relative = when (day.date) {
-                                    today -> stringResource(R.string.action_today)
-                                    today.plusDays(1) -> stringResource(R.string.widget_tomorrow)
-                                    else -> null
-                                }
-                                val dateLabel = ForestDates.fullDate(
-                                    date = day.date,
-                                    locale = locale,
-                                    includeYear = day.date.year != today.year,
-                                    includeWeekday = true
-                                )
-                                Text(
-                                    text = if (relative != null) "$relative · $dateLabel" else dateLabel,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = 8.dp, start = 4.dp)
+        AnimatedContent(
+            targetState = agendaMode,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            transitionSpec = {
+                val enter = fadeIn(tween(220)) + slideInVertically(
+                    animationSpec = tween(Motion.ENTER_MS, easing = FastOutSlowInEasing),
+                    initialOffsetY = { height -> height / 16 }
+                )
+                val exit = fadeOut(tween(Motion.QUICK_MS)) + slideOutVertically(
+                    animationSpec = tween(Motion.EXIT_MS, easing = FastOutLinearInEasing),
+                    targetOffsetY = { height -> -height / 16 }
+                )
+                (enter togetherWith exit).using(SizeTransform(clip = false))
+            },
+            label = "calendarMode"
+        ) { agenda ->
+            if (agenda) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (agendaDays.isEmpty()) {
+                            item {
+                                EmptyStateCard(
+                                    iconRes = R.drawable.ic_calendar,
+                                    title = stringResource(R.string.calendar_agenda_empty_title),
+                                    body = stringResource(R.string.calendar_agenda_empty_body),
+                                    modifier = Modifier.animateItem()
                                 )
                             }
-                            items(day.holidays, key = { "agenda-holiday-${day.date}-${it.holiday.id}" }) { occurrence ->
-                                val pref = holidayPrefs[occurrence.holiday.id]
-                                val spec = pref?.reminderSpec() ?: ReminderSpec(true, settings.defaultOffsets, settings.defaultTime)
-                                HolidayCard(
-                                    occurrence = occurrence,
-                                    notificationsEnabled = spec.enabled,
-                                    onClick = {
-                                        detailHolidayId = occurrence.holiday.id
-                                        detailHolidayDate = occurrence.date.toString()
+                        } else {
+                            agendaDays.forEach { day ->
+                                item(key = "agenda-header-${day.date}") {
+                                    val relative = when (day.date) {
+                                        today -> stringResource(R.string.action_today)
+                                        today.plusDays(1) -> stringResource(R.string.widget_tomorrow)
+                                        else -> null
                                     }
-                                )
-                            }
-                            items(
-                                day.events.sortedWith(
-                                    compareBy(
-                                        { eventTime(it.event, day.date, it.occurrenceStart)?.toString() ?: "" },
-                                        { it.event.title.lowercase(locale) }
+                                    val dateLabel = ForestDates.fullDate(
+                                        date = day.date,
+                                        locale = locale,
+                                        includeYear = day.date.year != today.year,
+                                        includeWeekday = true
                                     )
-                                ),
-                                key = { "agenda-event-${day.date}-${it.event.id}" }
-                            ) { item ->
-                                EventCard(
-                                    event = item.event,
-                                    day = day.date,
-                                    occurrenceStart = item.occurrenceStart,
-                                    today = today,
-                                    locale = locale,
-                                    onClick = {
-                                        editingEvent = item.event
-                                        showEventEditor = true
-                                    }
-                                )
-                            }
-                            items(
-                                day.tasks.sortedWith(
-                                    compareBy({ it.dueTime ?: "" }, { it.title.lowercase(locale) })
-                                ),
-                                key = { "agenda-task-${day.date}-${it.id}" }
-                            ) { task ->
-                                TaskCard(
-                                    task = task,
-                                    locale = locale,
-                                    onToggle = { done -> viewModel.setTaskDone(task, done) },
-                                    onClick = { editingTask = task }
-                                )
+                                    Text(
+                                        text = if (relative != null) "$relative · $dateLabel" else dateLabel,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .padding(top = 8.dp, start = 4.dp)
+                                    )
+                                }
+                                items(day.holidays, key = { "agenda-holiday-${day.date}-${it.holiday.id}" }) { occurrence ->
+                                    val pref = holidayPrefs[occurrence.holiday.id]
+                                    val spec = pref?.reminderSpec() ?: ReminderSpec(true, settings.defaultOffsets, settings.defaultTime)
+                                    HolidayCard(
+                                        occurrence = occurrence,
+                                        notificationsEnabled = spec.enabled,
+                                        modifier = Modifier.animateItem(),
+                                        onClick = {
+                                            detailHolidayId = occurrence.holiday.id
+                                            detailHolidayDate = occurrence.date.toString()
+                                        }
+                                    )
+                                }
+                                items(
+                                    day.events.sortedWith(
+                                        compareBy(
+                                            { eventTime(it.event, day.date, it.occurrenceStart)?.toString() ?: "" },
+                                            { it.event.title.lowercase(locale) }
+                                        )
+                                    ),
+                                    key = { "agenda-event-${day.date}-${it.event.id}" }
+                                ) { item ->
+                                    EventCard(
+                                        event = item.event,
+                                        day = day.date,
+                                        occurrenceStart = item.occurrenceStart,
+                                        today = today,
+                                        locale = locale,
+                                        modifier = Modifier.animateItem(),
+                                        onClick = {
+                                            editingEvent = item.event
+                                            showEventEditor = true
+                                        }
+                                    )
+                                }
+                                items(
+                                    day.tasks.sortedWith(
+                                        compareBy({ it.dueTime ?: "" }, { it.title.lowercase(locale) })
+                                    ),
+                                    key = { "agenda-task-${day.date}-${it.id}" }
+                                ) { task ->
+                                    TaskCard(
+                                        task = task,
+                                        locale = locale,
+                                        modifier = Modifier.animateItem(),
+                                        onToggle = { done -> viewModel.setTaskDone(task, done) },
+                                        onClick = { editingTask = task }
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                ExtendedFloatingActionButton(
-                    onClick = { openNewEvent() },
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.calendar_add_event)) },
-                    shape = RoundedCornerShape(50),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(20.dp)
-                )
-            }
-        } else {
-            WeekdayHeader(locale = locale, sundayColor = sundayColor, sundayFirst = sundayFirst)
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-                    .pointerInput(displayedMonthText) {
-                        var dragTotal = 0f
-                        detectHorizontalDragGestures(
-                            onDragStart = { dragTotal = 0f },
-                            onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
-                            onDragCancel = { dragTotal = 0f },
-                            onDragEnd = {
-                                if (dragTotal <= -72f) moveMonth(displayedMonth.plusMonths(1))
-                                else if (dragTotal >= 72f) moveMonth(displayedMonth.minusMonths(1))
-                            }
+                    AnimatedFab(
+                        visible = agenda,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(20.dp)
+                    ) {
+                        ExtendedFloatingActionButton(
+                            onClick = { openNewEvent() },
+                            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                            text = { Text(stringResource(R.string.calendar_add_event)) },
+                            shape = RoundedCornerShape(50),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                    },
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                for (row in 0 until weeksCount) {
-                    Row(
+                    }
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    WeekdayHeader(locale = locale, sundayColor = sundayColor, sundayFirst = sundayFirst)
+
+                    AnimatedContent(
+                        targetState = displayedMonthText,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        for (column in 0..6) {
-                            val date = gridDays[row * 7 + column]
-                            DayTile(
-                                date = date,
-                                inMonth = YearMonth.from(date) == displayedMonth,
-                                isToday = date == today,
-                                isSelected = date == selectedDate,
-                                holidays = holidaysByDate[date].orEmpty(),
-                                events = eventsByDate[date].orEmpty(),
-                                tasks = tasksByDate[date].orEmpty(),
-                                locale = locale,
-                                darkTheme = darkTheme,
-                                sundayColor = sundayColor,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
-                                onClick = {
-                                    if (date == selectedDate) {
-                                        showDayDetails = true
-                                    } else {
-                                        selectedDateText = date.toString()
-                                        if (YearMonth.from(date) != displayedMonth) {
-                                            displayedMonthText = YearMonth.from(date).toString()
-                                        }
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .pointerInput(displayedMonthText) {
+                                var dragTotal = 0f
+                                detectHorizontalDragGestures(
+                                    onDragStart = { dragTotal = 0f },
+                                    onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
+                                    onDragCancel = { dragTotal = 0f },
+                                    onDragEnd = {
+                                        if (dragTotal <= -72f) moveMonth(displayedMonth.plusMonths(1))
+                                        else if (dragTotal >= 72f) moveMonth(displayedMonth.minusMonths(1))
+                                    }
+                                )
+                            },
+                        transitionSpec = {
+                            val forward = YearMonth.parse(targetState) > YearMonth.parse(initialState)
+                            val enter = slideInHorizontally(
+                                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                                initialOffsetX = { width -> if (forward) width / 5 else -width / 5 }
+                            ) + fadeIn(tween(220))
+                            val exit = slideOutHorizontally(
+                                animationSpec = tween(200, easing = FastOutLinearInEasing),
+                                targetOffsetX = { width -> if (forward) -width / 5 else width / 5 }
+                            ) + fadeOut(tween(160))
+                            (enter togetherWith exit).using(SizeTransform(clip = false))
+                        },
+                        label = "monthGrid"
+                    ) { monthText ->
+                        MonthGrid(
+                            monthText = monthText,
+                            events = events,
+                            tasks = tasks,
+                            today = today,
+                            selectedDate = selectedDate,
+                            locale = locale,
+                            darkTheme = darkTheme,
+                            sundayColor = sundayColor,
+                            sundayFirst = sundayFirst,
+                            onDayClick = { date ->
+                                if (date == selectedDate) {
+                                    showDayDetails = true
+                                } else {
+                                    selectedDateText = date.toString()
+                                    if (YearMonth.from(date) != displayedMonth) {
+                                        displayedMonthText = YearMonth.from(date).toString()
                                     }
                                 }
-                            )
-                        }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
+
+                    BottomAddPill(
+                        label = pillLabel,
+                        darkTheme = darkTheme,
+                        onOpenDetails = { showDayDetails = true },
+                        onAdd = { openNewEvent() },
+                        modifier = Modifier.padding(start = 48.dp, end = 48.dp, top = 12.dp, bottom = 14.dp)
+                    )
                 }
             }
-
-            BottomAddPill(
-                label = pillLabel,
-                darkTheme = darkTheme,
-                onOpenDetails = { showDayDetails = true },
-                onAdd = { openNewEvent() },
-                modifier = Modifier.padding(start = 48.dp, end = 48.dp, top = 12.dp, bottom = 14.dp)
-            )
         }
     }
 
@@ -957,6 +952,98 @@ private fun WeekdayHeader(locale: Locale, sundayColor: Color, sundayFirst: Boole
 }
 
 @Composable
+private fun MonthGrid(
+    monthText: String,
+    events: List<EventEntity>,
+    tasks: List<TaskEntity>,
+    today: LocalDate,
+    selectedDate: LocalDate,
+    locale: Locale,
+    darkTheme: Boolean,
+    sundayColor: Color,
+    sundayFirst: Boolean,
+    onDayClick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val month = remember(monthText) { YearMonth.parse(monthText) }
+    val first = remember(monthText) { month.atDay(1) }
+    val gridStart = remember(monthText, sundayFirst) { ForestDates.monthGridStart(first, sundayFirst) }
+    val weeksCount = remember(monthText, sundayFirst) {
+        val offset = ForestDates.weekStartOffset(first.dayOfWeek, sundayFirst)
+        (offset + month.lengthOfMonth() + 6) / 7
+    }
+    val gridDays = remember(monthText, sundayFirst) {
+        (0 until weeksCount * 7).map { gridStart.plusDays(it.toLong()) }
+    }
+    val gridEnd = remember(monthText, sundayFirst) { gridStart.plusDays((weeksCount * 7 - 1).toLong()) }
+    val holidaysByDate = remember(monthText, sundayFirst) {
+        Holidays.occurrences(gridStart, gridEnd).groupBy { it.date }
+    }
+    val eventsByDate = remember(events, monthText, sundayFirst) {
+        val map = mutableMapOf<LocalDate, MutableList<DayEvent>>()
+        events.forEach { event ->
+            val rule = RepeatRules.normalize(event.repeatRule)
+            val duration = ChronoUnit.DAYS.between(event.start(), event.end()).coerceAtLeast(0)
+            val starts = RepeatRules.occurrenceStarts(
+                start = event.start(),
+                rule = rule,
+                from = gridStart.minusDays(duration),
+                to = gridEnd,
+                limit = 500
+            )
+            starts.forEach { occurrenceStart ->
+                var day = if (occurrenceStart.isBefore(gridStart)) gridStart else occurrenceStart
+                val occurrenceEnd = occurrenceStart.plusDays(duration)
+                val end = if (occurrenceEnd.isAfter(gridEnd)) gridEnd else occurrenceEnd
+                while (!day.isAfter(end)) {
+                    map.getOrPut(day) { mutableListOf() } += DayEvent(event, occurrenceStart)
+                    day = day.plusDays(1)
+                }
+            }
+        }
+        map
+    }
+    val tasksByDate = remember(tasks, monthText, sundayFirst) {
+        tasks.filter { !it.done && !it.due().isBefore(gridStart) && !it.due().isAfter(gridEnd) }
+            .groupBy { it.due() }
+    }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        for (row in 0 until weeksCount) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                for (column in 0..6) {
+                    val date = gridDays[row * 7 + column]
+                    DayTile(
+                        date = date,
+                        inMonth = YearMonth.from(date) == month,
+                        isToday = date == today,
+                        isSelected = date == selectedDate,
+                        holidays = holidaysByDate[date].orEmpty(),
+                        events = eventsByDate[date].orEmpty(),
+                        tasks = tasksByDate[date].orEmpty(),
+                        locale = locale,
+                        darkTheme = darkTheme,
+                        sundayColor = sundayColor,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        onClick = { onDayClick(date) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DayTile(
     date: LocalDate,
     inMonth: Boolean,
@@ -974,8 +1061,18 @@ private fun DayTile(
     val holidayBg = if (darkTheme) Color(HOLIDAY_DARK_GREEN) else Color(HOLIDAY_LIGHT_GREEN)
     val cellBg = if (holidays.isNotEmpty()) holidayBg else MaterialTheme.colorScheme.surfaceContainerLow
     val background = if (inMonth) cellBg else cellBg.copy(alpha = 0.5f)
+    val selectedBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (inMonth) 0.55f else 0.28f)
+    val animatedBackground by animateColorAsState(
+        targetValue = if (isSelected && holidays.isEmpty()) selectedBg else background,
+        animationSpec = tween(220),
+        label = "dayBackground"
+    )
+    val animatedBorder by animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = tween(200),
+        label = "dayBorder"
+    )
     val shape = RoundedCornerShape(12.dp)
-    val borderColor = if (darkTheme) Color.White.copy(alpha = 0.75f) else Color(0xFF1C1C1E)
     val todayPillBg = if (darkTheme) Color.White else Color(0xFF1C1C1E)
     val todayPillText = if (darkTheme) Color.Black else Color.White
     val isSunday = date.dayOfWeek == DayOfWeek.SUNDAY
@@ -1013,8 +1110,8 @@ private fun DayTile(
     Column(
         modifier = modifier
             .clip(shape)
-            .background(background)
-            .then(if (isSelected) Modifier.border(1.dp, borderColor, shape) else Modifier)
+            .background(animatedBackground)
+            .border(1.5.dp, animatedBorder, shape)
             .clickable(onClick = onClick)
             .semantics {
                 selected = isSelected
@@ -1102,16 +1199,31 @@ private fun BottomAddPill(
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 22.dp, end = 4.dp)
-        )
+        ) {
+            AnimatedContent(
+                targetState = label,
+                transitionSpec = {
+                    val enter = fadeIn(tween(200)) + slideInVertically(tween(220)) { height -> height / 2 }
+                    val exit = fadeOut(tween(120)) + slideOutVertically(tween(140)) { height -> -height / 2 }
+                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                },
+                contentAlignment = Alignment.CenterStart,
+                label = "pillLabel"
+            ) { text ->
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
         IconButton(
             onClick = onAdd,
             modifier = Modifier.size(58.dp)
@@ -1130,6 +1242,7 @@ private fun BottomAddPill(
 private fun HolidayCard(
     occurrence: HolidayOccurrence,
     notificationsEnabled: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val isPublic = occurrence.holiday.kind == HolidayKind.PUBLIC
@@ -1140,7 +1253,8 @@ private fun HolidayCard(
         onClick = onClick,
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -1197,6 +1311,7 @@ private fun EventCard(
     occurrenceStart: LocalDate,
     today: LocalDate,
     locale: Locale,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val time = eventTime(event, day, occurrenceStart)
@@ -1207,7 +1322,8 @@ private fun EventCard(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -1283,15 +1399,22 @@ private fun EventCard(
 private fun TaskCard(
     task: TaskEntity,
     locale: Locale,
+    modifier: Modifier = Modifier,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
     val repeat = RepeatRules.normalize(task.repeatRule)
+    val titleColor by animateColorAsState(
+        targetValue = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(220),
+        label = "taskTitleColor"
+    )
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
@@ -1304,7 +1427,7 @@ private fun TaskCard(
                     text = task.title,
                     style = MaterialTheme.typography.titleMedium,
                     textDecoration = if (task.done) TextDecoration.LineThrough else null,
-                    color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                    color = titleColor
                 )
                 val time = task.dueLocalTime()
                 if (time != null) {

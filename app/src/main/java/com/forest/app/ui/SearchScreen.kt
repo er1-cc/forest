@@ -1,6 +1,12 @@
 package com.forest.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -223,61 +229,78 @@ fun SearchScreen(
             )
         }
 
-        when {
-            needle.isEmpty() -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                EmptyStateCard(
-                    iconRes = R.drawable.ic_tree,
-                    title = stringResource(R.string.search_empty_title),
-                    body = stringResource(R.string.search_empty_body),
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-            hits.isEmpty() -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                EmptyStateCard(
-                    iconRes = R.drawable.ic_tree,
-                    title = stringResource(R.string.search_no_results_title),
-                    body = stringResource(R.string.search_no_results_body),
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(
-                    hits,
-                    key = { "${it.type}-${it.id}-${it.holidayId}-${it.date}" }
-                ) { hit ->
-                    SearchHitCard(
-                        hit = hit,
-                        locale = locale,
-                        today = today,
-                        typeLabel = when (hit.type) {
-                            HitType.EVENT -> labelEvent
-                            HitType.TASK -> labelTask
-                            HitType.NOTE -> labelNote
-                            HitType.HOLIDAY -> labelHoliday
-                        },
-                        onClick = {
-                            when (hit.type) {
-                                HitType.EVENT -> onOpenEvent(hit.id)
-                                HitType.TASK -> onOpenTask(hit.id)
-                                HitType.NOTE -> onOpenNote(hit.id)
-                                HitType.HOLIDAY -> hit.holidayId?.let { onOpenHoliday(it, hit.date.toString()) }
-                            }
-                        }
+        val searchMode = when {
+            needle.isEmpty() -> 0
+            hits.isEmpty() -> 1
+            else -> 2
+        }
+        AnimatedContent(
+            targetState = searchMode,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            transitionSpec = {
+                fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+            },
+            label = "searchResults"
+        ) { mode ->
+            when (mode) {
+                0 -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(20.dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    EmptyStateCard(
+                        iconRes = R.drawable.ic_tree,
+                        title = stringResource(R.string.search_empty_title),
+                        body = stringResource(R.string.search_empty_body),
+                        modifier = Modifier.padding(top = 8.dp)
                     )
+                }
+                1 -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(20.dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    EmptyStateCard(
+                        iconRes = R.drawable.ic_tree,
+                        title = stringResource(R.string.search_no_results_title),
+                        body = stringResource(R.string.search_no_results_body),
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(
+                        hits,
+                        key = { "${it.type}-${it.id}-${it.holidayId}-${it.date}" }
+                    ) { hit ->
+                        SearchHitCard(
+                            hit = hit,
+                            locale = locale,
+                            today = today,
+                            typeLabel = when (hit.type) {
+                                HitType.EVENT -> labelEvent
+                                HitType.TASK -> labelTask
+                                HitType.NOTE -> labelNote
+                                HitType.HOLIDAY -> labelHoliday
+                            },
+                            modifier = Modifier.animateItem(),
+                            onClick = {
+                                when (hit.type) {
+                                    HitType.EVENT -> onOpenEvent(hit.id)
+                                    HitType.TASK -> onOpenTask(hit.id)
+                                    HitType.NOTE -> onOpenNote(hit.id)
+                                    HitType.HOLIDAY -> hit.holidayId?.let { onOpenHoliday(it, hit.date.toString()) }
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -290,13 +313,15 @@ private fun SearchHitCard(
     locale: Locale,
     today: LocalDate,
     typeLabel: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

@@ -1,6 +1,7 @@
 package com.forest.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -225,7 +226,9 @@ fun NotesScreen(
                         iconRes = R.drawable.ic_note,
                         title = stringResource(R.string.notes_empty_title),
                         body = stringResource(R.string.notes_empty_body),
-                        modifier = Modifier.padding(top = 6.dp)
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(top = 6.dp)
                     )
                 }
                 filtered.isEmpty() -> item {
@@ -233,7 +236,9 @@ fun NotesScreen(
                         iconRes = R.drawable.ic_note,
                         title = stringResource(R.string.notes_no_results_title),
                         body = stringResource(R.string.notes_no_results_body),
-                        modifier = Modifier.padding(top = 6.dp)
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(top = 6.dp)
                     )
                 }
                 else -> items(filtered, key = { it.id }) { note ->
@@ -241,6 +246,7 @@ fun NotesScreen(
                         note = note,
                         locale = locale,
                         currentYear = currentYear,
+                        modifier = Modifier.animateItem(),
                         onClick = { editingNoteId = note.id }
                     )
                 }
@@ -268,6 +274,7 @@ private fun NoteCard(
     note: NoteEntity,
     locale: Locale,
     currentYear: Int,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val updated = Instant.ofEpochMilli(note.updatedAt).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -276,7 +283,8 @@ private fun NoteCard(
         onClick = onClick,
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,5 +1,8 @@
 package com.forest.app.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -178,6 +181,7 @@ fun RemindersScreen(
                         task = task,
                         today = today,
                         locale = locale,
+                        modifier = Modifier.animateItem(),
                         onToggle = { done -> viewModel.setTaskDone(task, done) },
                         onClick = {
                             editingTask = task
@@ -208,6 +212,7 @@ fun RemindersScreen(
                         task = task,
                         today = today,
                         locale = locale,
+                        modifier = Modifier.animateItem(),
                         onToggle = { done -> viewModel.setTaskDone(task, done) },
                         onClick = {
                             editingTask = task
@@ -258,15 +263,22 @@ private fun TaskListCard(
     task: TaskEntity,
     today: LocalDate,
     locale: Locale,
+    modifier: Modifier = Modifier,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
     val repeat = RepeatRules.normalize(task.repeatRule)
+    val titleColor by animateColorAsState(
+        targetValue = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(220),
+        label = "taskTitleColor"
+    )
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
@@ -279,7 +291,7 @@ private fun TaskListCard(
                     text = task.title,
                     style = MaterialTheme.typography.titleMedium,
                     textDecoration = if (task.done) TextDecoration.LineThrough else null,
-                    color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                    color = titleColor
                 )
                 Spacer(Modifier.height(1.dp))
                 val dueText = ForestDates.shortDate(
