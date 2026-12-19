@@ -83,6 +83,7 @@ fun ForestRoot(
     val notes by viewModel.notes.collectAsStateWithLifecycle()
     val holidayPrefs by viewModel.holidayPrefs.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var calendarRequest by remember { mutableStateOf<CalendarRequest?>(null) }
@@ -160,6 +161,7 @@ fun ForestRoot(
         contract = ActivityResultContracts.RequestPermission()
     ) { }
     LaunchedEffect(Unit) {
+        viewModel.checkForUpdate(silent = true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !NotificationHelper.canPostNotifications(context) &&
             !uiPrefs.getBoolean("notif_asked", false)
@@ -354,6 +356,13 @@ fun ForestRoot(
             }
         }
     }
+
+    UpdateDialog(
+        state = updateState,
+        onDismiss = { viewModel.dismissUpdate() },
+        onUpdate = { info -> viewModel.downloadUpdate(info) },
+        onInstall = { viewModel.installUpdate() }
+    )
 
     if (showNotificationDialog) {
         AlertDialog(

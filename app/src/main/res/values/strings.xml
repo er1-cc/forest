@@ -331,4 +331,23 @@
     <string name="shortcut_new_note_long">Write a new note</string>
     <string name="shortcut_new_event_short">New event</string>
     <string name="shortcut_new_event_long">Add a new event</string>
+
+    <!-- Auto update -->
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_version">Forest %1$s is available</string>
+    <string name="update_available_no_notes">A new version of Forest is ready to install.</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_downloading_title">Downloading update</string>
+    <string name="update_downloading_percent">%1$d%%</string>
+    <string name="update_ready_title">Update downloaded</string>
+    <string name="update_ready_text">Tap Install to open the Android installer. If Android asks, allow installs from Forest, then tap Install again.</string>
+    <string name="update_install">Install</string>
+    <string name="update_latest">You have the latest version of Forest.</string>
+    <string name="update_error_check">Could not check for updates. Check your internet connection and try again.</string>
+    <string name="update_error_download">Could not download the update. Try again later.</string>
+    <string name="update_error_verify">The downloaded update is not valid and was removed.</string>
+    <string name="update_error_install">Could not open the Android installer.</string>
 </resources>

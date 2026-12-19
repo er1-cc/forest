@@ -1,10 +1,10 @@
 # Forest
 
-Forest is an offline Android app for your calendar, to-dos, reminders and notes. It has no account, no ads and no internet permission. The interface and notifications work in English and Lithuanian.
+Forest is an offline-first Android app for your calendar, to-dos, reminders and notes. It has no account and no ads. Internet is used only to check for and download app updates. The interface and notifications work in English and Lithuanian.
 
 ## Download
 
-Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.6.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
+Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.7.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
 
 ## Features
 
@@ -18,6 +18,7 @@ Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download 
 - **Look:** starts in the dark Forest theme with black backgrounds, rounded dark cards and green accents. A side menu opens Calendar, Reminders, Notes and Settings. Light theme and Material You wallpaper colours on Android 12+ are available in Settings.
 - **Quick add:** launcher shortcuts for a new to-do, note or event.
 - **Backup:** export all events, to-dos, notes, holiday settings and app settings to one JSON file, then import it on a new phone.
+- **Auto update:** on launch, Forest checks public GitHub Releases for a newer version. If one exists, it shows the release notes, downloads the APK, checks the signing key, and opens the Android installer. You can also tap "Check for updates" in Settings.
 
 ## Build
 
@@ -49,7 +50,7 @@ The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
 ## Signing key rule
 
 - The release key lives only in `signing/forest-release.jks` on the build machine and is ignored by git.
-- Do not add it to GitHub Actions secrets unless the repository is private and the key is protected.
+- Do not add it to GitHub Actions secrets in a public repository.
 - Losing the key means you cannot publish updates under the same signature.
 
 ## Permissions
@@ -57,7 +58,8 @@ The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
 - `POST_NOTIFICATIONS`: show reminder notifications (Android 13+).
 - `RECEIVE_BOOT_COMPLETED`: restore alarms after restart.
 - `SCHEDULE_EXACT_ALARM`: deliver reminders at the set time (falls back to normal alarms if not allowed).
-- No `INTERNET` permission.
+- `INTERNET`: check public GitHub Releases for app updates and download the update APK. Used for nothing else.
+- `REQUEST_INSTALL_PACKAGES`: open the Android installer for a downloaded update after you tap Install.
 
 ## Project layout
 
@@ -66,6 +68,7 @@ The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
 - `app/src/main/java/com/forest/app/reminders`: alarm scheduler, receivers, notifications.
 - `app/src/main/java/com/forest/app/ui`: Compose screens and editors.
 - `app/src/main/java/com/forest/app/widgets`: widget providers, widget config, shared drawing helper.
+- `app/src/main/java/com/forest/app/update`: update check, APK download, signature check and installer launch.
 - `app/src/test`: unit tests for holiday and reminder logic.
 - `.github/workflows/android.yml`: runs tests, lint and a debug build on each push and pull request.
 - `dist/`: signed release APKs. The latest one is also attached to the Releases tab.

@@ -15,14 +15,20 @@ import com.forest.app.data.TaskEntity
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.RepeatRules
 import com.forest.app.reminders.ReminderScheduler
+import com.forest.app.update.UpdateInfo
+import com.forest.app.update.UpdateManager
+import com.forest.app.update.UpdateUiState
+import com.forest.app.update.UpdateVerificationException
 import com.forest.app.widgets.WidgetUpdater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -45,6 +51,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val settings: StateFlow<AppSettings> = container.settings.flow
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    val updateState: MutableStateFlow<UpdateUiState> = MutableStateFlow(UpdateUiState.Idle)
+    private var autoUpdateChecked = false
+    private var updateFile: File? = null
 
     private fun io(block: suspend () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) { block() }
@@ -174,6 +184,68 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setDynamicColor(enabled: Boolean) = io {
         container.settings.setDynamicColor(enabled)
         WidgetUpdater.updateAll(app)
+    }
+
+    fun checkForUpdate(silent: Boolean) {
+        if (silent && autoUpdateChecked) return
+        if (!silent) updateState.value = UpdateUiState.Checking
+        autoUpdateChecked = true
+        viewModelScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) { UpdateManager.checkForUpdate() }
+            }
+            result.onSuccess { info ->
+                if (info != null) {
+                    updateState.value = UpdateUiState.Available(info)
+                } else if (!silent) {
+                    updateState.value = UpdateUiState.UpToDate
+                }
+            }.onFailure {
+                if (!silent) updateState.value = UpdateUiState.Error(R.string.update_error_check)
+            }
+        }
+    }
+
+    fun downloadUpdate(info: UpdateInfo) {
+        updateState.value = UpdateUiState.Downloading(0)
+        viewModelScope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    UpdateManager.downloadAndVerify(app, info) { progress ->
+                        updateState.value = UpdateUiState.Downloading(progress)
+                    }
+                }
+            }
+            result.onSuccess { file ->
+                updateFile = file
+                updateState.value = UpdateUiState.ReadyToInstall(info)
+            }.onFailure { error ->
+                updateState.value = UpdateUiState.Error(
+                    if (error is UpdateVerificationException) R.string.update_error_verify
+                    else R.string.update_error_download
+                )
+            }
+        }
+    }
+
+    fun installUpdate() {
+        val file = updateFile
+        if (file == null) {
+            updateState.value = UpdateUiState.Idle
+            return
+        }
+        when (UpdateManager.startInstall(app, file)) {
+            UpdateManager.InstallResult.STARTED -> updateState.value = UpdateUiState.Idle
+            // Keep the dialog open so the user can tap Install again after allowing installs.
+            UpdateManager.InstallResult.NEED_PERMISSION -> Unit
+            UpdateManager.InstallResult.FAILED -> updateState.value = UpdateUiState.Error(R.string.update_error_install)
+        }
+    }
+
+    fun dismissUpdate() {
+        val state = updateState.value
+        if (state is UpdateUiState.Downloading || state is UpdateUiState.Checking) return
+        updateState.value = UpdateUiState.Idle
     }
 
     fun persistLanguage(tag: String) {

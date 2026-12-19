@@ -542,14 +542,20 @@ fun SettingsScreen(
         }
 
         item {
-            Text(
-                text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.outline,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp, bottom = 4.dp)
-            )
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                TextButton(onClick = { viewModel.checkForUpdate(silent = false) }) {
+                    Text(stringResource(R.string.settings_check_updates))
+                }
+            }
         }
     }
 

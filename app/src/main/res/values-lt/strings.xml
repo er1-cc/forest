@@ -341,4 +341,23 @@
     <string name="shortcut_new_note_long">Parašyti naują pastabą</string>
     <string name="shortcut_new_event_short">Naujas įvykis</string>
     <string name="shortcut_new_event_long">Pridėti naują įvykį</string>
+
+    <!-- Auto update -->
+    <string name="settings_check_updates">Tikrinti naujinimus</string>
+    <string name="update_available_title">Galimas naujinys</string>
+    <string name="update_available_version">Galima „Forest“ %1$s versija</string>
+    <string name="update_available_no_notes">Paruošta nauja „Forest“ versija.</string>
+    <string name="update_now">Atnaujinti dabar</string>
+    <string name="update_later">Vėliau</string>
+    <string name="update_checking">Tikrinami naujinimai…</string>
+    <string name="update_downloading_title">Atsisiunčiamas naujinys</string>
+    <string name="update_downloading_percent">%1$d%%</string>
+    <string name="update_ready_title">Naujinys atsisiųstas</string>
+    <string name="update_ready_text">Palieskite „Įdiegti“, kad atidarytumėte „Android“ diegimo programą. Jei „Android“ paprašys, leiskite diegti iš „Forest“, tada dar kartą palieskite „Įdiegti“.</string>
+    <string name="update_install">Įdiegti</string>
+    <string name="update_latest">Turite naujausią „Forest“ versiją.</string>
+    <string name="update_error_check">Nepavyko patikrinti naujinimų. Patikrinkite interneto ryšį ir bandykite dar kartą.</string>
+    <string name="update_error_download">Nepavyko atsisiųsti naujinio. Bandykite vėliau.</string>
+    <string name="update_error_verify">Atsisiųstas naujinys netinkamas ir buvo pašalintas.</string>
+    <string name="update_error_install">Nepavyko atidaryti „Android“ diegimo programos.</string>
 </resources>
