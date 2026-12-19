@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,15 +23,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -80,6 +86,7 @@ import com.forest.app.domain.ReminderSpec
 import com.forest.app.domain.RepeatRules
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.Month
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -133,6 +140,7 @@ fun CalendarScreen(
     var detailHolidayId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailHolidayDate by rememberSaveable { mutableStateOf<String?>(null) }
     var showDayDetails by rememberSaveable { mutableStateOf(false) }
+    var showMonthPicker by rememberSaveable { mutableStateOf(false) }
 
     fun openNewEvent() {
         editingEvent = null
@@ -320,7 +328,8 @@ fun CalendarScreen(
             onToday = {
                 jumpToToday()
                 if (agendaMode) viewMode = "month"
-            }
+            },
+            onPickMonth = if (agendaMode) null else ({ showMonthPicker = true })
         )
 
         if (agendaMode) {
@@ -496,6 +505,18 @@ fun CalendarScreen(
         }
     }
 
+    if (showMonthPicker) {
+        MonthPickerSheet(
+            displayedMonth = displayedMonth,
+            locale = locale,
+            onDismiss = { showMonthPicker = false },
+            onSelect = { month ->
+                moveMonth(month)
+                showMonthPicker = false
+            }
+        )
+    }
+
     if (showDayDetails) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -662,11 +683,13 @@ private fun CalendarTopBar(
     darkTheme: Boolean,
     onOpenMenu: () -> Unit,
     onOpenSearch: () -> Unit,
-    onToday: () -> Unit
+    onToday: () -> Unit,
+    onPickMonth: (() -> Unit)?
 ) {
     val iconColor = MaterialTheme.colorScheme.onSurface
     val outlineColor = if (darkTheme) Color.White.copy(alpha = 0.85f) else Color(0xFF1C1C1E)
     val todayDescription = stringResource(R.string.calendar_today_desc)
+    val pickMonthDescription = stringResource(R.string.calendar_pick_month)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -681,19 +704,42 @@ private fun CalendarTopBar(
                 modifier = Modifier.size(28.dp)
             )
         }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            color = iconColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Row(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 4.dp)
-        )
+                .then(
+                    if (onPickMonth != null) {
+                        Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onPickMonth)
+                            .semantics { contentDescription = "$title · $pickMonthDescription" }
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(start = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = iconColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            if (onPickMonth != null) {
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
         IconButton(onClick = onOpenSearch) {
             Icon(
                 imageVector = Icons.Default.Search,
@@ -720,6 +766,158 @@ private fun CalendarTopBar(
                 )
             }
         }
+    }
+}
+
+private const val PICKER_YEAR_MIN = 1900
+private const val PICKER_YEAR_MAX = 2100
+
+@Composable
+private fun MonthPickerSheet(
+    displayedMonth: YearMonth,
+    locale: Locale,
+    onDismiss: () -> Unit,
+    onSelect: (YearMonth) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var pickerYear by remember(displayedMonth) { mutableStateOf(displayedMonth.year) }
+    var showYearDialog by remember { mutableStateOf(false) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { pickerYear = (pickerYear - 1).coerceAtLeast(PICKER_YEAR_MIN) }) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowLeft,
+                        contentDescription = stringResource(R.string.calendar_prev_year),
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        onClick = { showYearDialog = true },
+                        shape = RoundedCornerShape(50),
+                        color = Color.Transparent
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = pickerYear.toString(),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = stringResource(R.string.calendar_pick_year),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = { pickerYear = (pickerYear + 1).coerceAtMost(PICKER_YEAR_MAX) }) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.calendar_next_year),
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            for (row in 0..2) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    for (column in 0..3) {
+                        val month = Month.of(row * 4 + column + 1)
+                        val yearMonth = YearMonth.of(pickerYear, month)
+                        val isSelected = yearMonth == YearMonth.of(pickerYear, displayedMonth.month)
+                        val label = month.getDisplayName(TextStyle.SHORT, locale)
+                            .uppercase(locale)
+                            .trimEnd('.')
+                        Surface(
+                            onClick = { onSelect(yearMonth) },
+                            shape = CircleShape,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+                if (row < 2) Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+
+    if (showYearDialog) {
+        val years = remember { (PICKER_YEAR_MIN..PICKER_YEAR_MAX).toList() }
+        val listState = rememberLazyListState(
+            initialFirstVisibleItemIndex = (pickerYear - PICKER_YEAR_MIN - 2).coerceAtLeast(0)
+        )
+        AlertDialog(
+            onDismissRequest = { showYearDialog = false },
+            title = { Text(stringResource(R.string.calendar_pick_year)) },
+            text = {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.height(320.dp)
+                ) {
+                    items(years, key = { it }) { year ->
+                        val selected = year == pickerYear
+                        Text(
+                            text = year.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    pickerYear = year
+                                    showYearDialog = false
+                                }
+                                .padding(vertical = 12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showYearDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 

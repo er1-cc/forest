@@ -31,6 +31,10 @@
     <string name="calendar_holiday_public_label">Day off</string>
     <string name="calendar_holiday_commemoration_label">Commemoration</string>
     <string name="calendar_until">Until %1$s</string>
+    <string name="calendar_pick_month">Choose month and year</string>
+    <string name="calendar_pick_year">Choose year</string>
+    <string name="calendar_prev_year">Previous year</string>
+    <string name="calendar_next_year">Next year</string>
 
     <!-- Event editor -->
     <string name="event_new">New event</string>

@@ -31,6 +31,10 @@
     <string name="calendar_holiday_public_label">Nedarbo diena</string>
     <string name="calendar_holiday_commemoration_label">Atmintina diena</string>
     <string name="calendar_until">Iki %1$s</string>
+    <string name="calendar_pick_month">Pasirinkti mėnesį ir metus</string>
+    <string name="calendar_pick_year">Pasirinkti metus</string>
+    <string name="calendar_prev_year">Ankstesni metai</string>
+    <string name="calendar_next_year">Kiti metai</string>
 
     <!-- Event editor -->
     <string name="event_new">Naujas įvykis</string>

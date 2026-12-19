@@ -4,7 +4,7 @@ Forest is an offline Android app for your calendar, to-dos, reminders and notes.
 
 ## Features
 
-- **Calendar:** dark rounded day tiles, Sunday in red, holiday tiles and event chips, swipe left or right to change month, day details sheet, agenda view, multi-day and timed events, simple repeats (every day, week, month or year).
+- **Calendar:** dark rounded day tiles, Sunday in red, holiday tiles and event chips, swipe left or right to change month, tap the month title to pick a month and year, day details sheet, agenda view, multi-day and timed events, simple repeats (every day, week, month or year).
 - **Reminders:** dated to-dos with an optional time, done tick, repeats, lists (tags) and per-item reminder times.
 - **Notes:** search, pin, lists (tags), preview with bold, bullets, checkboxes and day links, plus share as text.
 - **Global search:** one search finds events, to-dos, notes and holidays with dates.
