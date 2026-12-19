@@ -4,7 +4,7 @@ Forest is an offline Android app for your calendar, to-dos, reminders and notes.
 
 ## Download
 
-Go to [Releases](https://github.com/er1-cc/forest/releases) and download the latest `Forest-1.5.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
+Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.6.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
 
 ## Features
 
