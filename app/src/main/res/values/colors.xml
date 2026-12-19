@@ -2,8 +2,8 @@
 <resources>
     <color name="forest_green">#2F6B4F</color>
     <color name="forest_window_background">#FBF8F1</color>
-    <color name="launcher_background">#234D3A</color>
-    <color name="launcher_foreground">#F7F2E7</color>
+    <color name="launcher_background">#194A36</color>
+    <color name="launcher_foreground">#FFF8E9</color>
     <color name="widget_text_placeholder">#1B211A</color>
     <color name="widget_muted_placeholder">#5B665B</color>
 </resources>
