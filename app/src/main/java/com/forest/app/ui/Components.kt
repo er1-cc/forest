@@ -2,11 +2,11 @@ package com.forest.app.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -116,8 +116,11 @@ fun leadSummary(
 @StringRes
 fun repeatLabelRes(rule: String): Int = when (RepeatRules.normalize(rule)) {
     RepeatRules.DAILY -> R.string.repeat_daily
+    RepeatRules.WEEKDAYS -> R.string.repeat_weekdays
     RepeatRules.WEEKLY -> R.string.repeat_weekly
+    RepeatRules.BIWEEKLY -> R.string.repeat_biweekly
     RepeatRules.MONTHLY -> R.string.repeat_monthly
+    RepeatRules.QUARTERLY -> R.string.repeat_quarterly
     RepeatRules.YEARLY -> R.string.repeat_yearly
     else -> R.string.repeat_none
 }
@@ -125,6 +128,7 @@ fun repeatLabelRes(rule: String): Int = when (RepeatRules.normalize(rule)) {
 @Composable
 fun repeatLabel(rule: String): String = stringResource(repeatLabelRes(rule))
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RepeatRuleChips(
     selected: String,
@@ -132,9 +136,10 @@ fun RepeatRuleChips(
     modifier: Modifier = Modifier
 ) {
     val clean = RepeatRules.normalize(selected)
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         RepeatRules.all.forEach { rule ->
             FilterChip(

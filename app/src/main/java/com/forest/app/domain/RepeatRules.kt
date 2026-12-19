@@ -4,15 +4,18 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
-/** Simple repeat rules: once, every day, every week, every month, every year. */
+/** Repeat rules: once, every day, every weekday, every week, every 2 weeks, every month, every 3 months, every year. */
 object RepeatRules {
     const val NONE = "none"
     const val DAILY = "daily"
+    const val WEEKDAYS = "weekdays"
     const val WEEKLY = "weekly"
+    const val BIWEEKLY = "biweekly"
     const val MONTHLY = "monthly"
+    const val QUARTERLY = "quarterly"
     const val YEARLY = "yearly"
 
-    val all: List<String> = listOf(NONE, DAILY, WEEKLY, MONTHLY, YEARLY)
+    val all: List<String> = listOf(NONE, DAILY, WEEKDAYS, WEEKLY, BIWEEKLY, MONTHLY, QUARTERLY, YEARLY)
 
     fun normalize(raw: String?): String {
         val value = raw?.trim()?.lowercase().orEmpty()
@@ -50,8 +53,12 @@ object RepeatRules {
 
         when (clean) {
             NONE -> if (!start.isBefore(from) && !start.isAfter(to)) result += start
-            DAILY, WEEKLY -> {
-                val step = if (clean == DAILY) 1L else 7L
+            DAILY, WEEKLY, BIWEEKLY -> {
+                val step = when (clean) {
+                    DAILY -> 1L
+                    WEEKLY -> 7L
+                    else -> 14L
+                }
                 val diff = ChronoUnit.DAYS.between(start, lower)
                 val jumps = if (diff <= 0) 0L else (diff + step - 1L) / step
                 var date = start.plusDays(jumps * step)
@@ -60,10 +67,20 @@ object RepeatRules {
                     date = date.plusDays(step)
                 }
             }
-            MONTHLY -> {
+            WEEKDAYS -> {
+                var date = lower
+                while (date.dayOfWeek.value >= 6) date = date.plusDays(1)
+                while (!date.isAfter(to) && result.size < limit) {
+                    if (!addIfInRange(date)) break
+                    date = date.plusDays(1)
+                    while (date.dayOfWeek.value >= 6) date = date.plusDays(1)
+                }
+            }
+            MONTHLY, QUARTERLY -> {
+                val stepMonths = if (clean == MONTHLY) 1L else 3L
                 var index = 0L
                 while (index < 10000L && result.size < limit) {
-                    val month = YearMonth.from(start).plusMonths(index)
+                    val month = YearMonth.from(start).plusMonths(index * stepMonths)
                     val date = clamped(month.year, month.monthValue, start.dayOfMonth)
                     if (date.isAfter(to)) break
                     addIfInRange(date)

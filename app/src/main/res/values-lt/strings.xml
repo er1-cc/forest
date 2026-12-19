@@ -280,6 +280,9 @@
     <!-- Repeats -->
     <string name="repeat_none">Nekartojasi</string>
     <string name="repeat_daily">Kasdien</string>
+    <string name="repeat_weekdays">Darbo dienomis</string>
+    <string name="repeat_biweekly">Kas 2 savaites</string>
+    <string name="repeat_quarterly">Kas 3 mėnesius</string>
     <string name="repeat_weekly">Kas savaitę</string>
     <string name="repeat_monthly">Kas mėnesį</string>
     <string name="repeat_yearly">Kasmet</string>

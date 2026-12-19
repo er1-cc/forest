@@ -4,11 +4,11 @@ Forest is an offline-first Android app for your calendar, to-dos, reminders and 
 
 ## Download
 
-Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.11.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
+Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.12.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
 
 ## Features
 
-- **Calendar:** dark rounded day tiles, Sunday in red, holiday tiles and event chips, swipe left or right to change month, tap the month title to pick a month and year, day details sheet, agenda view, multi-day and timed events, simple repeats (every day, week, month or year).
+- **Calendar:** dark rounded day tiles, Sunday in red, holiday tiles and event chips, swipe left or right to change month, tap the month title to pick a month and year, day details sheet, agenda view, multi-day and timed events, repeats (every day, every weekday, every week, every 2 weeks, every month, every 3 months or every year).
 - **Reminders:** dated to-dos with an optional time, done tick, repeats, lists (tags) and per-item reminder times.
 - **Notes:** search, pin, lists (tags), preview with bold, bullets, checkboxes and day links, plus share as text.
 - **Global search:** one search finds events, to-dos, notes and holidays with dates.

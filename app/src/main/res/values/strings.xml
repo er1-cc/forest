@@ -270,8 +270,11 @@
     <!-- Repeats -->
     <string name="repeat_none">Does not repeat</string>
     <string name="repeat_daily">Every day</string>
+    <string name="repeat_weekdays">Every weekday</string>
     <string name="repeat_weekly">Every week</string>
+    <string name="repeat_biweekly">Every 2 weeks</string>
     <string name="repeat_monthly">Every month</string>
+    <string name="repeat_quarterly">Every 3 months</string>
     <string name="repeat_yearly">Every year</string>
     <string name="event_repeat">Repeat</string>
     <string name="reminder_repeat">Repeat</string>
