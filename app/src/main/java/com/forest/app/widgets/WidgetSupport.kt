@@ -162,7 +162,7 @@ object WidgetSupport {
         if (!useDynamic) {
             return if (dark) {
                 WidgetPalette(
-                    panel = ColorUtils.setAlphaComponent(Color.parseColor("#1A211C"), 186),
+                    panel = ColorUtils.setAlphaComponent(Color.parseColor("#1A211C"), 112),
                     text = Color.parseColor("#E7EDE4"),
                     muted = Color.parseColor("#AEB8AC"),
                     event = Color.parseColor("#8FD5AF"),
@@ -173,7 +173,7 @@ object WidgetSupport {
                 )
             } else {
                 WidgetPalette(
-                    panel = ColorUtils.setAlphaComponent(Color.parseColor("#FBF8F1"), 210),
+                    panel = ColorUtils.setAlphaComponent(Color.parseColor("#FBF8F1"), 150),
                     text = Color.parseColor("#1B211A"),
                     muted = Color.parseColor("#5B665B"),
                     event = Color.parseColor("#2F6B4F"),
@@ -190,7 +190,7 @@ object WidgetSupport {
             val panelBase = sysColor(context, android.R.color.system_neutral1_900, Color.parseColor("#1A211C"))
             val accent1 = sysColor(context, android.R.color.system_accent1_300, Color.parseColor("#8FD5AF"))
             WidgetPalette(
-                panel = ColorUtils.setAlphaComponent(panelBase, 186),
+                panel = ColorUtils.setAlphaComponent(panelBase, 112),
                 text = sysColor(context, android.R.color.system_neutral1_100, Color.parseColor("#E7EDE4")),
                 muted = sysColor(context, android.R.color.system_neutral1_300, Color.parseColor("#AEB8AC")),
                 event = accent1,
@@ -203,7 +203,7 @@ object WidgetSupport {
             val panelBase = sysColor(context, android.R.color.system_neutral1_50, Color.parseColor("#FBF8F1"))
             val accent1 = sysColor(context, android.R.color.system_accent1_600, Color.parseColor("#2F6B4F"))
             WidgetPalette(
-                panel = ColorUtils.setAlphaComponent(panelBase, 210),
+                panel = ColorUtils.setAlphaComponent(panelBase, 150),
                 text = sysColor(context, android.R.color.system_neutral1_900, Color.parseColor("#1B211A")),
                 muted = sysColor(context, android.R.color.system_neutral1_600, Color.parseColor("#5B665B")),
                 event = accent1,
@@ -255,6 +255,19 @@ object WidgetSupport {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.panel }
         val radius = minOf(26f, heightDp * 0.32f)
         canvas.drawRoundRect(0f, 0f, widthDp.toFloat(), heightDp.toFloat(), radius, radius, paint)
+        // Soft glass sheen: a light veil at the top fades out towards the bottom.
+        val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                0f,
+                0f,
+                0f,
+                heightDp.toFloat(),
+                intArrayOf(0x40FFFFFF.toInt(), 0x14FFFFFF, 0x00FFFFFF),
+                floatArrayOf(0f, 0.45f, 1f),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(0f, 0f, widthDp.toFloat(), heightDp.toFloat(), radius, radius, sheen)
         views.setImageViewBitmap(backgroundId, bitmap)
         views.setViewVisibility(backgroundId, View.VISIBLE)
     }
