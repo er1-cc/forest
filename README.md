@@ -4,7 +4,7 @@ Forest is an offline-first Android app for your calendar, to-dos, reminders and 
 
 ## Download
 
-Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.7.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
+Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.8.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
 
 ## Features
 
@@ -18,7 +18,7 @@ Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download 
 - **Look:** starts in the dark Forest theme with black backgrounds, rounded dark cards and green accents. A side menu opens Calendar, Reminders, Notes and Settings. Light theme and Material You wallpaper colours on Android 12+ are available in Settings.
 - **Quick add:** launcher shortcuts for a new to-do, note or event.
 - **Backup:** export all events, to-dos, notes, holiday settings and app settings to one JSON file, then import it on a new phone.
-- **Auto update:** on launch, Forest checks public GitHub Releases for a newer version. If one exists, it shows the release notes, downloads the APK, checks the signing key, and opens the Android installer. You can also tap "Check for updates" in Settings.
+- **Auto update:** on launch, Forest checks public GitHub Releases for a newer version. If one exists, it shows the release notes, downloads the APK, checks the signing key, and opens the Android installer. The launch check runs at most once a day, and you can choose "Skip this version". You can also tap "Check for updates" in Settings at any time.
 
 ## Build
 

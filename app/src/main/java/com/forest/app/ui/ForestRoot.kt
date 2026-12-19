@@ -361,7 +361,8 @@ fun ForestRoot(
         state = updateState,
         onDismiss = { viewModel.dismissUpdate() },
         onUpdate = { info -> viewModel.downloadUpdate(info) },
-        onInstall = { viewModel.installUpdate() }
+        onInstall = { viewModel.installUpdate() },
+        onSkipVersion = { version -> viewModel.skipUpdate(version) }
     )
 
     if (showNotificationDialog) {

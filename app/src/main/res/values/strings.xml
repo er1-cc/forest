@@ -339,6 +339,7 @@
     <string name="update_available_no_notes">A new version of Forest is ready to install.</string>
     <string name="update_now">Update now</string>
     <string name="update_later">Later</string>
+    <string name="update_skip_version">Skip this version</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_downloading_title">Downloading update</string>
     <string name="update_downloading_percent">%1$d%%</string>

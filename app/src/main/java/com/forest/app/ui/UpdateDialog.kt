@@ -12,6 +12,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,7 +25,8 @@ fun UpdateDialog(
     state: UpdateUiState,
     onDismiss: () -> Unit,
     onUpdate: (UpdateInfo) -> Unit,
-    onInstall: () -> Unit
+    onInstall: () -> Unit,
+    onSkipVersion: (String) -> Unit
 ) {
     when (state) {
         UpdateUiState.Idle -> Unit
@@ -52,8 +54,13 @@ fun UpdateDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.update_later))
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { onSkipVersion(state.info.versionName) }) {
+                        Text(stringResource(R.string.update_skip_version))
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.update_later))
+                    }
                 }
             }
         )

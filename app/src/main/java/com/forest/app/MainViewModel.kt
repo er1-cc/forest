@@ -187,15 +187,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun checkForUpdate(silent: Boolean) {
-        if (silent && autoUpdateChecked) return
-        if (!silent) updateState.value = UpdateUiState.Checking
-        autoUpdateChecked = true
+        if (silent) {
+            if (autoUpdateChecked) return
+            autoUpdateChecked = true
+            if (!UpdateManager.shouldAutoCheck(app)) return
+        } else {
+            autoUpdateChecked = true
+            updateState.value = UpdateUiState.Checking
+        }
         viewModelScope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) { UpdateManager.checkForUpdate() }
             }
+            UpdateManager.markChecked(app)
             result.onSuccess { info ->
                 if (info != null) {
+                    if (silent && info.versionName == UpdateManager.skippedVersion(app)) return@onSuccess
                     updateState.value = UpdateUiState.Available(info)
                 } else if (!silent) {
                     updateState.value = UpdateUiState.UpToDate
@@ -204,6 +211,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (!silent) updateState.value = UpdateUiState.Error(R.string.update_error_check)
             }
         }
+    }
+
+    fun skipUpdate(version: String) {
+        UpdateManager.skipVersion(app, version)
+        updateState.value = UpdateUiState.Idle
     }
 
     fun downloadUpdate(info: UpdateInfo) {

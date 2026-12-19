@@ -349,6 +349,7 @@
     <string name="update_available_no_notes">Paruošta nauja „Forest“ versija.</string>
     <string name="update_now">Atnaujinti dabar</string>
     <string name="update_later">Vėliau</string>
+    <string name="update_skip_version">Praleisti šią versiją</string>
     <string name="update_checking">Tikrinami naujinimai…</string>
     <string name="update_downloading_title">Atsisiunčiamas naujinys</string>
     <string name="update_downloading_percent">%1$d%%</string>

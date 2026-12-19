@@ -44,8 +44,32 @@ object UpdateManager {
     private const val TIMEOUT_CONNECT_MS = 15_000
     private const val TIMEOUT_READ_MS = 30_000
     private const val USER_AGENT = "Forest-Android"
+    private const val PREFS_NAME = "forest_update"
+    private const val KEY_LAST_CHECK = "last_check_at"
+    private const val KEY_SKIPPED_VERSION = "skipped_version"
+    private const val CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
 
     enum class InstallResult { STARTED, NEED_PERMISSION, FAILED }
+
+    /** True when the app has not checked for updates in the last 24 hours. */
+    fun shouldAutoCheck(context: Context): Boolean {
+        val last = prefs(context).getLong(KEY_LAST_CHECK, 0L)
+        return last <= 0L || System.currentTimeMillis() - last >= CHECK_INTERVAL_MS
+    }
+
+    fun markChecked(context: Context) {
+        prefs(context).edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
+    }
+
+    fun skippedVersion(context: Context): String? =
+        prefs(context).getString(KEY_SKIPPED_VERSION, null)
+
+    fun skipVersion(context: Context, version: String) {
+        prefs(context).edit().putString(KEY_SKIPPED_VERSION, version).apply()
+    }
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** Returns the newer release, or null when this app is already up to date. */
     fun checkForUpdate(): UpdateInfo? {
