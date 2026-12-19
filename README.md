@@ -4,7 +4,7 @@ Forest is an offline-first Android app for your calendar, to-dos, reminders and 
 
 ## Download
 
-Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.10.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
+Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.11.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
 
 ## Features
 
@@ -15,7 +15,7 @@ Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download 
 - **Lithuanian days:** 16 public holidays each year from the Labour Code, Article 123 (12 fixed, Easter Sunday and Monday, Mother's Day, Father's Day) and 28 built-in dates in total with selected national commemorative days. Each holiday can have its own reminder settings.
 - **Notifications:** local reminders for events, to-dos and holidays. Each item has a switch, lead times in days or hours, a notification time and "at start" for timed items. Notifications have Done (to-dos) and Snooze 1 h actions. Alarms are restored after reboot, app updates, time, time zone and date changes.
 - **Widgets:** Today (4x2), Today small (2x1), Month (4x4) and Month small (3x3). Each widget can have a frosted semi-transparent background or a fully transparent one, with auto, light or dark text. The Today widget can show everything, events and holidays, or to-dos only, and has a "+" button for a new to-do. The Month widget can open Today or the Agenda on tap.
-- **Look:** starts in the dark Forest theme with black backgrounds, rounded dark cards and green accents. A side menu opens Calendar, Reminders, Notes and Settings. Light theme and Material You wallpaper colours on Android 12+ are available in Settings.
+- **Look:** starts in the dark Forest theme with black backgrounds, rounded dark cards and green accents. A side menu opens Calendar, Reminders, Notes and Settings. Settings has light, dark and system themes, Material You wallpaper colours on Android 12+, four accent colours (Forest, Ocean, Sunset, Berry), three font styles (default, rounded, serif), and a Monday or Sunday week start for the calendar and month widgets.
 - **Quick add:** launcher shortcuts for a new to-do, note or event.
 - **Backup:** export all events, to-dos, notes, holiday settings and app settings to one JSON file, then import it on a new phone.
 - **Auto update:** on launch, Forest checks public GitHub Releases for a newer version. If one exists, it shows the release notes, downloads the APK, checks the signing key, and opens the Android installer. The launch check runs at most once a day, and you can choose "Skip this version". You can also tap "Check for updates" in Settings at any time.

@@ -102,7 +102,6 @@ private data class AgendaDay(
     val tasks: MutableList<TaskEntity> = mutableListOf()
 )
 
-private const val CHIP_GREEN = 0xFF1F7A4B
 private const val HOLIDAY_DARK_GREEN = 0xFF0D2A1B
 private const val HOLIDAY_LIGHT_GREEN = 0xFFE3F4E8
 private const val DARK_SURFACE = 0xFF1C1C1E
@@ -200,22 +199,24 @@ fun CalendarScreen(
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val sundayColor = if (darkTheme) Color(SUNDAY_RED) else Color(LIGHT_SUNDAY_RED)
 
+    val sundayFirst = settings.weekStart == AppSettings.WEEK_START_SUNDAY
     val firstOfMonth = displayedMonth.atDay(1)
-    val gridStart = firstOfMonth.minusDays((firstOfMonth.dayOfWeek.value - 1).toLong())
-    val weeksCount = remember(displayedMonthText) {
+    val gridStart = ForestDates.monthGridStart(firstOfMonth, sundayFirst)
+    val weeksCount = remember(displayedMonthText, sundayFirst) {
         val month = YearMonth.parse(displayedMonthText)
         val first = month.atDay(1)
-        (first.dayOfWeek.value - 1 + month.lengthOfMonth() + 6) / 7
+        val offset = ForestDates.weekStartOffset(first.dayOfWeek, sundayFirst)
+        (offset + month.lengthOfMonth() + 6) / 7
     }
-    val gridDays = remember(displayedMonthText) {
+    val gridDays = remember(displayedMonthText, sundayFirst) {
         (0 until weeksCount * 7).map { gridStart.plusDays(it.toLong()) }
     }
     val gridEnd = gridStart.plusDays((weeksCount * 7 - 1).toLong())
 
-    val holidaysByDate = remember(displayedMonthText) {
+    val holidaysByDate = remember(displayedMonthText, sundayFirst) {
         Holidays.occurrences(gridStart, gridEnd).groupBy { it.date }
     }
-    val eventsByDate = remember(events, displayedMonthText) {
+    val eventsByDate = remember(events, displayedMonthText, sundayFirst) {
         val map = mutableMapOf<LocalDate, MutableList<DayEvent>>()
         events.forEach { event ->
             val rule = RepeatRules.normalize(event.repeatRule)
@@ -239,7 +240,7 @@ fun CalendarScreen(
         }
         map
     }
-    val tasksByDate = remember(tasks, displayedMonthText) {
+    val tasksByDate = remember(tasks, displayedMonthText, sundayFirst) {
         tasks.filter { !it.done && !it.due().isBefore(gridStart) && !it.due().isAfter(gridEnd) }
             .groupBy { it.due() }
     }
@@ -445,7 +446,7 @@ fun CalendarScreen(
                 )
             }
         } else {
-            WeekdayHeader(locale = locale, sundayColor = sundayColor)
+            WeekdayHeader(locale = locale, sundayColor = sundayColor, sundayFirst = sundayFirst)
 
             Column(
                 modifier = Modifier
@@ -932,15 +933,14 @@ private fun MonthPickerSheet(
 }
 
 @Composable
-private fun WeekdayHeader(locale: Locale, sundayColor: Color) {
+private fun WeekdayHeader(locale: Locale, sundayColor: Color, sundayFirst: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        for (offset in 0..6) {
-            val weekday = DayOfWeek.of(offset + 1)
+        ForestDates.weekDays(sundayFirst).forEach { weekday ->
             val isSunday = weekday == DayOfWeek.SUNDAY
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
@@ -1007,8 +1007,8 @@ private fun DayTile(
         if (holidayNames.isNotEmpty()) append(" · ").append(holidayNames.joinToString(", "))
         if (chips.size > holidayNames.size) append(" · ").append((chips.size - holidayNames.size).toString())
     }
-    val chipBg = Color(CHIP_GREEN).copy(alpha = if (inMonth) 1f else 0.38f)
-    val chipText = Color.White.copy(alpha = if (inMonth) 1f else 0.45f)
+    val chipBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (inMonth) 1f else 0.38f)
+    val chipText = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (inMonth) 1f else 0.45f)
 
     Column(
         modifier = modifier

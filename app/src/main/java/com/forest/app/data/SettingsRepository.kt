@@ -21,6 +21,9 @@ data class AppSettings(
     val language: String = LocaleHelper.SYSTEM,
     val theme: String = THEME_DARK,
     val dynamicColor: Boolean = false,
+    val accent: String = ACCENT_FOREST,
+    val font: String = FONT_DEFAULT,
+    val weekStart: String = WEEK_START_MONDAY,
     val defaultOffsets: String = ReminderRules.DEFAULT_OFFSETS,
     val defaultTime: String = ReminderRules.DEFAULT_TIME
 ) {
@@ -28,6 +31,19 @@ data class AppSettings(
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
+        const val ACCENT_FOREST = "forest"
+        const val ACCENT_OCEAN = "ocean"
+        const val ACCENT_SUNSET = "sunset"
+        const val ACCENT_BERRY = "berry"
+        const val FONT_DEFAULT = "default"
+        const val FONT_ROUNDED = "rounded"
+        const val FONT_SERIF = "serif"
+        const val WEEK_START_MONDAY = "monday"
+        const val WEEK_START_SUNDAY = "sunday"
+
+        val ACCENTS = setOf(ACCENT_FOREST, ACCENT_OCEAN, ACCENT_SUNSET, ACCENT_BERRY)
+        val FONTS = setOf(FONT_DEFAULT, FONT_ROUNDED, FONT_SERIF)
+        val WEEK_STARTS = setOf(WEEK_START_MONDAY, WEEK_START_SUNDAY)
     }
 }
 
@@ -37,6 +53,9 @@ class SettingsRepository(private val context: Context) {
         val language = stringPreferencesKey("language")
         val theme = stringPreferencesKey("theme")
         val dynamicColor = booleanPreferencesKey("dynamic_color")
+        val accent = stringPreferencesKey("accent")
+        val font = stringPreferencesKey("font")
+        val weekStart = stringPreferencesKey("week_start")
         val defaultOffsets = stringPreferencesKey("default_offsets")
         val defaultTime = stringPreferencesKey("default_time")
     }
@@ -52,12 +71,18 @@ class SettingsRepository(private val context: Context) {
                 ?: AppSettings.THEME_DARK
             val offsets = prefs[Keys.defaultOffsets]?.takeIf { ReminderRules.decode(it).isNotEmpty() }
                 ?: ReminderRules.DEFAULT_OFFSETS
+            val accent = prefs[Keys.accent]?.takeIf { it in AppSettings.ACCENTS } ?: AppSettings.ACCENT_FOREST
+            val font = prefs[Keys.font]?.takeIf { it in AppSettings.FONTS } ?: AppSettings.FONT_DEFAULT
+            val weekStart = prefs[Keys.weekStart]?.takeIf { it in AppSettings.WEEK_STARTS } ?: AppSettings.WEEK_START_MONDAY
             val time = prefs[Keys.defaultTime]?.takeIf { runCatching { java.time.LocalTime.parse(it) }.isSuccess }
                 ?: ReminderRules.DEFAULT_TIME
             AppSettings(
                 language = language,
                 theme = theme,
                 dynamicColor = prefs[Keys.dynamicColor] ?: false,
+                accent = accent,
+                font = font,
+                weekStart = weekStart,
                 defaultOffsets = offsets,
                 defaultTime = time
             )
@@ -76,6 +101,21 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setDynamicColor(enabled: Boolean) {
         context.forestDataStore.edit { it[Keys.dynamicColor] = enabled }
+    }
+
+    suspend fun setAccent(accent: String) {
+        val clean = accent.takeIf { it in AppSettings.ACCENTS } ?: AppSettings.ACCENT_FOREST
+        context.forestDataStore.edit { it[Keys.accent] = clean }
+    }
+
+    suspend fun setFont(font: String) {
+        val clean = font.takeIf { it in AppSettings.FONTS } ?: AppSettings.FONT_DEFAULT
+        context.forestDataStore.edit { it[Keys.font] = clean }
+    }
+
+    suspend fun setWeekStart(weekStart: String) {
+        val clean = weekStart.takeIf { it in AppSettings.WEEK_STARTS } ?: AppSettings.WEEK_START_MONDAY
+        context.forestDataStore.edit { it[Keys.weekStart] = clean }
     }
 
     suspend fun setDefaultReminders(offsets: String, time: String) {
@@ -98,10 +138,16 @@ class SettingsRepository(private val context: Context) {
         val theme = settings.theme.takeIf {
             it == AppSettings.THEME_SYSTEM || it == AppSettings.THEME_LIGHT || it == AppSettings.THEME_DARK
         } ?: AppSettings.THEME_DARK
+        val accent = settings.accent.takeIf { it in AppSettings.ACCENTS } ?: AppSettings.ACCENT_FOREST
+        val font = settings.font.takeIf { it in AppSettings.FONTS } ?: AppSettings.FONT_DEFAULT
+        val weekStart = settings.weekStart.takeIf { it in AppSettings.WEEK_STARTS } ?: AppSettings.WEEK_START_MONDAY
         context.forestDataStore.edit {
             it[Keys.language] = language
             it[Keys.theme] = theme
             it[Keys.dynamicColor] = settings.dynamicColor
+            it[Keys.accent] = accent
+            it[Keys.font] = font
+            it[Keys.weekStart] = weekStart
             it[Keys.defaultOffsets] = cleanOffsets
             it[Keys.defaultTime] = cleanTime
         }

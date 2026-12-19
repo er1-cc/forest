@@ -38,6 +38,7 @@ import com.forest.app.domain.HolidayOccurrence
 import com.forest.app.domain.Holidays
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.RepeatRules
+import com.forest.app.ui.theme.ForestAccents
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -150,7 +151,8 @@ object WidgetSupport {
         context: Context,
         style: WidgetStyle,
         systemDark: Boolean,
-        dynamicColor: Boolean
+        dynamicColor: Boolean,
+        accent: String = AppSettings.ACCENT_FOREST
     ): WidgetPalette {
         // Light tone means light text and icons, for use over dark wallpapers.
         val dark = when (style.tone) {
@@ -160,27 +162,28 @@ object WidgetSupport {
         }
         val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         if (!useDynamic) {
+            val accentSpec = ForestAccents.get(accent)
             return if (dark) {
                 WidgetPalette(
                     panel = ColorUtils.setAlphaComponent(Color.parseColor("#1A211C"), 112),
                     text = Color.parseColor("#E7EDE4"),
                     muted = Color.parseColor("#AEB8AC"),
-                    event = Color.parseColor("#8FD5AF"),
+                    event = accentSpec.widgetEventDark,
                     holiday = Color.parseColor("#E5B68F"),
                     task = Color.parseColor("#A9C3F0"),
-                    todayBackground = ColorUtils.setAlphaComponent(Color.parseColor("#8FD5AF"), 70),
-                    todayText = Color.parseColor("#CDEBDB")
+                    todayBackground = ColorUtils.setAlphaComponent(accentSpec.widgetEventDark, 70),
+                    todayText = accentSpec.widgetTodayTextDark
                 )
             } else {
                 WidgetPalette(
                     panel = ColorUtils.setAlphaComponent(Color.parseColor("#FBF8F1"), 150),
                     text = Color.parseColor("#1B211A"),
                     muted = Color.parseColor("#5B665B"),
-                    event = Color.parseColor("#2F6B4F"),
+                    event = accentSpec.widgetEventLight,
                     holiday = Color.parseColor("#8A5A36"),
                     task = Color.parseColor("#3F5F8A"),
-                    todayBackground = ColorUtils.setAlphaComponent(Color.parseColor("#2F6B4F"), 56),
-                    todayText = Color.parseColor("#234D3A")
+                    todayBackground = ColorUtils.setAlphaComponent(accentSpec.widgetEventLight, 56),
+                    todayText = accentSpec.widgetTodayTextLight
                 )
             }
         }

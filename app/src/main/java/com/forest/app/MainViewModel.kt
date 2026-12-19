@@ -186,6 +186,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         WidgetUpdater.updateAll(app)
     }
 
+    fun setAccent(accent: String) = io {
+        container.settings.setAccent(accent)
+        WidgetUpdater.updateAll(app)
+    }
+
+    fun setFont(font: String) = io {
+        container.settings.setFont(font)
+    }
+
+    fun setWeekStart(weekStart: String) = io {
+        container.settings.setWeekStart(weekStart)
+        WidgetUpdater.updateAll(app)
+    }
+
     fun checkForUpdate(silent: Boolean) {
         if (silent) {
             if (autoUpdateChecked) return

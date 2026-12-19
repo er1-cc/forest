@@ -33,7 +33,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: MainViewModel = viewModel()
             val settings by viewModel.settings.collectAsStateWithLifecycle()
-            ForestTheme(themeMode = settings.theme, dynamicColor = settings.dynamicColor) {
+            ForestTheme(
+                themeMode = settings.theme,
+                dynamicColor = settings.dynamicColor,
+                accent = settings.accent,
+                font = settings.font
+            ) {
                 val link by deepLink.collectAsStateWithLifecycle()
                 ForestRoot(
                     viewModel = viewModel,

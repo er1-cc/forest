@@ -94,6 +94,9 @@ object BackupCodec {
             put("language", data.settings.language)
             put("theme", data.settings.theme)
             put("dynamicColor", data.settings.dynamicColor)
+            put("accent", data.settings.accent)
+            put("font", data.settings.font)
+            put("weekStart", data.settings.weekStart)
             put("defaultOffsets", data.settings.defaultOffsets)
             put("defaultTime", data.settings.defaultTime)
         })
@@ -217,10 +220,19 @@ object BackupCodec {
         val cleanDefaultTime = ReminderRules.formatTime(
             ReminderRules.parseTime(settingsObj.optString("defaultTime", defaults.defaultTime))
         )
+        val accent = settingsObj.optString("accent", defaults.accent)
+            .takeIf { it in AppSettings.ACCENTS } ?: defaults.accent
+        val font = settingsObj.optString("font", defaults.font)
+            .takeIf { it in AppSettings.FONTS } ?: defaults.font
+        val weekStart = settingsObj.optString("weekStart", defaults.weekStart)
+            .takeIf { it in AppSettings.WEEK_STARTS } ?: defaults.weekStart
         val settings = AppSettings(
             language = language,
             theme = theme,
             dynamicColor = settingsObj.optBoolean("dynamicColor", defaults.dynamicColor),
+            accent = accent,
+            font = font,
+            weekStart = weekStart,
             defaultOffsets = cleanDefaultOffsets,
             defaultTime = cleanDefaultTime
         )

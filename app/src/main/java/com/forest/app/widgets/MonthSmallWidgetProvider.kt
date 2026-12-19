@@ -77,12 +77,16 @@ class MonthSmallWidgetProvider : AppWidgetProvider() {
             val localized = LocaleHelper.localized(appContext)
             val locale = LocaleHelper.locale(context)
             val style = WidgetStyleStore.get(appContext, widgetId)
-            val palette = WidgetSupport.palette(appContext, style, WidgetSupport.isSystemDark(appContext), data.settings.dynamicColor)
+            val palette = WidgetSupport.palette(
+                appContext, style, WidgetSupport.isSystemDark(appContext),
+                data.settings.dynamicColor, data.settings.accent
+            )
+            val sundayFirst = data.settings.weekStart == com.forest.app.data.AppSettings.WEEK_START_SUNDAY
 
             val today = data.today
             val displayedMonth = YearMonth.from(today)
             val first = displayedMonth.atDay(1)
-            val gridStart = first.minusDays((first.dayOfWeek.value - 1).toLong())
+            val gridStart = ForestDates.monthGridStart(first, sundayFirst)
             val gridEnd = gridStart.plusDays(41)
             val markers = WidgetSupport.buildMonthMarkers(data, gridStart, gridEnd)
 
@@ -112,8 +116,7 @@ class MonthSmallWidgetProvider : AppWidgetProvider() {
                 WidgetSupport.clickIntent(appContext, widgetId, 2, tapLink)
             )
 
-            for (index in 0..6) {
-                val day = DayOfWeek.of(index + 1)
+            ForestDates.weekDays(sundayFirst).forEachIndexed { index, day ->
                 val label = day.getDisplayName(TextStyle.NARROW, locale).uppercase(locale)
                 views.setTextViewText(weekdayIds[index], label)
                 views.setTextColor(weekdayIds[index], palette.muted)

@@ -11,7 +11,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -51,6 +54,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -267,6 +272,132 @@ fun SettingsScreen(
                                     onClick = { viewModel.setTheme(mode) },
                                     label = { Text(stringResource(labelRes)) },
                                     leadingIcon = if (settings.theme == mode) {
+                                        {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else null
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        val accentEnabled = !(supportsDynamic && settings.dynamicColor)
+                        Text(
+                            text = stringResource(R.string.settings_accent),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        val accentDot: (String) -> Color = { key ->
+                            when (key) {
+                                AppSettings.ACCENT_OCEAN -> Color(0xFF1F5F9E)
+                                AppSettings.ACCENT_SUNSET -> Color(0xFFA8551A)
+                                AppSettings.ACCENT_BERRY -> Color(0xFFA23B6B)
+                                else -> Color(0xFF1F7A4A)
+                            }
+                        }
+                        val accentRows = listOf(
+                            listOf(
+                                AppSettings.ACCENT_FOREST to R.string.accent_forest,
+                                AppSettings.ACCENT_OCEAN to R.string.accent_ocean
+                            ),
+                            listOf(
+                                AppSettings.ACCENT_SUNSET to R.string.accent_sunset,
+                                AppSettings.ACCENT_BERRY to R.string.accent_berry
+                            )
+                        )
+                        accentRows.forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { (key, labelRes) ->
+                                    val selected = accentEnabled && settings.accent == key
+                                    FilterChip(
+                                        selected = selected,
+                                        enabled = accentEnabled,
+                                        onClick = { viewModel.setAccent(key) },
+                                        label = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(12.dp)
+                                                        .clip(CircleShape)
+                                                        .background(accentDot(key))
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(stringResource(labelRes))
+                                            }
+                                        },
+                                        leadingIcon = if (selected) {
+                                            {
+                                                Icon(
+                                                    Icons.Default.Check,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        } else null
+                                    )
+                                }
+                            }
+                        }
+                        if (!accentEnabled) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.settings_accent_wallpaper_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = stringResource(R.string.settings_font),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val fonts = listOf(
+                                AppSettings.FONT_DEFAULT to R.string.font_default,
+                                AppSettings.FONT_ROUNDED to R.string.font_rounded,
+                                AppSettings.FONT_SERIF to R.string.font_serif
+                            )
+                            fonts.forEach { (key, labelRes) ->
+                                FilterChip(
+                                    selected = settings.font == key,
+                                    onClick = { viewModel.setFont(key) },
+                                    label = { Text(stringResource(labelRes)) },
+                                    leadingIcon = if (settings.font == key) {
+                                        {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else null
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = stringResource(R.string.settings_week_start),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val weekStarts = listOf(
+                                AppSettings.WEEK_START_MONDAY to R.string.week_start_monday,
+                                AppSettings.WEEK_START_SUNDAY to R.string.week_start_sunday
+                            )
+                            weekStarts.forEach { (key, labelRes) ->
+                                FilterChip(
+                                    selected = settings.weekStart == key,
+                                    onClick = { viewModel.setWeekStart(key) },
+                                    label = { Text(stringResource(labelRes)) },
+                                    leadingIcon = if (settings.weekStart == key) {
                                         {
                                             Icon(
                                                 Icons.Default.Check,

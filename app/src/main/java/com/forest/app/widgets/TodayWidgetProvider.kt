@@ -106,7 +106,10 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val data = WidgetSupport.loadData(appContext)
             val localized = LocaleHelper.localized(appContext)
             val locale = LocaleHelper.locale(appContext)
-            val palette = WidgetSupport.palette(appContext, style, WidgetSupport.isSystemDark(appContext), data.settings.dynamicColor)
+            val palette = WidgetSupport.palette(
+                appContext, style, WidgetSupport.isSystemDark(appContext),
+                data.settings.dynamicColor, data.settings.accent
+            )
             val today = data.today
             val tomorrow = today.plusDays(1)
             val allDayLabel = localized.getString(R.string.widget_all_day)
@@ -245,7 +248,10 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val localized = LocaleHelper.localized(appContext)
             val locale = LocaleHelper.locale(context)
             val style = WidgetStyleStore.get(appContext, widgetId)
-            val palette = WidgetSupport.palette(appContext, style, WidgetSupport.isSystemDark(appContext), data.settings.dynamicColor)
+            val palette = WidgetSupport.palette(
+                appContext, style, WidgetSupport.isSystemDark(appContext),
+                data.settings.dynamicColor, data.settings.accent
+            )
             val today = data.today
             val finalRows = buildRows(appContext, style)
 
@@ -311,7 +317,11 @@ class TodayWidgetProvider : AppWidgetProvider() {
             val appContext = context.applicationContext
             val localized = LocaleHelper.localized(appContext)
             val style = WidgetStyleStore.get(appContext, widgetId)
-            val palette = WidgetSupport.palette(appContext, style, WidgetSupport.isSystemDark(appContext), WidgetSupport.loadData(appContext).settings.dynamicColor)
+            val smallSettings = WidgetSupport.loadData(appContext).settings
+            val palette = WidgetSupport.palette(
+                appContext, style, WidgetSupport.isSystemDark(appContext),
+                smallSettings.dynamicColor, smallSettings.accent
+            )
             val today = LocalDate.now()
             val row = buildRows(appContext, style).firstOrNull()
 

@@ -83,7 +83,12 @@ class WidgetConfigActivity : ComponentActivity() {
         val settingsRepository = SettingsRepository(applicationContext)
         setContent {
             val settings by settingsRepository.flow.collectAsStateWithLifecycle(initialValue = AppSettings())
-            ForestTheme(themeMode = settings.theme, dynamicColor = settings.dynamicColor) {
+            ForestTheme(
+                themeMode = settings.theme,
+                dynamicColor = settings.dynamicColor,
+                accent = settings.accent,
+                font = settings.font
+            ) {
                 WidgetConfigContent(
                     widgetId = widgetId,
                     isTodayWidget = AppWidgetManager.getInstance(applicationContext)
@@ -131,8 +136,8 @@ private fun WidgetConfigContent(
     var todayShow by remember { mutableStateOf(initialStyle.todayShow) }
     var monthTap by remember { mutableStateOf(initialStyle.monthTap) }
     val style = WidgetStyle(background, tone, todayShow, monthTap)
-    val palette = remember(background, tone, systemDark, settings.dynamicColor) {
-        WidgetSupport.palette(context.applicationContext, style, systemDark, settings.dynamicColor)
+    val palette = remember(background, tone, systemDark, settings.dynamicColor, settings.accent) {
+        WidgetSupport.palette(context.applicationContext, style, systemDark, settings.dynamicColor, settings.accent)
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

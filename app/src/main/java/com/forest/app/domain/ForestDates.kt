@@ -25,6 +25,25 @@ object ForestDates {
     fun weekdayNarrow(day: DayOfWeek, locale: Locale): String =
         day.getDisplayName(TextStyle.NARROW, locale)
 
+    /** Days of the week in display order, starting on Sunday or Monday. */
+    fun weekDays(sundayFirst: Boolean): List<DayOfWeek> =
+        if (sundayFirst) {
+            listOf(
+                DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY
+            )
+        } else {
+            DayOfWeek.values().toList()
+        }
+
+    /** Column offset (0..6) of a weekday in a week that starts on Sunday or Monday. */
+    fun weekStartOffset(day: DayOfWeek, sundayFirst: Boolean): Int =
+        if (sundayFirst) day.value % 7 else day.value - 1
+
+    /** First day of the calendar grid that shows the month containing [dayInMonth]. */
+    fun monthGridStart(dayInMonth: LocalDate, sundayFirst: Boolean): LocalDate =
+        dayInMonth.minusDays(weekStartOffset(dayInMonth.dayOfWeek, sundayFirst).toLong())
+
     /** Example: "Ketvirtadienis, gruodžio 17 d." or "Thursday, 17 December". */
     fun weekdayDate(date: LocalDate, locale: Locale): String {
         val raw = if (isLithuanian(locale)) {
