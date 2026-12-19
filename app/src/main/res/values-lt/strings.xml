@@ -344,6 +344,7 @@
 
     <!-- Auto update -->
     <string name="settings_check_updates">Tikrinti naujinimus</string>
+    <string name="update_check_title">Naujinimų tikrinimas</string>
     <string name="update_available_title">Galimas naujinys</string>
     <string name="update_available_version">Galima „Forest“ %1$s versija</string>
     <string name="update_available_no_notes">Paruošta nauja „Forest“ versija.</string>

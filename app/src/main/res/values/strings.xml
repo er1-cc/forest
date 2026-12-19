@@ -334,6 +334,7 @@
 
     <!-- Auto update -->
     <string name="settings_check_updates">Check for updates</string>
+    <string name="update_check_title">Update check</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_version">Forest %1$s is available</string>
     <string name="update_available_no_notes">A new version of Forest is ready to install.</string>

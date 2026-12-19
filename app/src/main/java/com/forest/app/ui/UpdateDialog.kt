@@ -96,7 +96,7 @@ fun UpdateDialog(
         )
         UpdateUiState.UpToDate -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_available_title)) },
+            title = { Text(stringResource(R.string.update_check_title)) },
             text = { Text(stringResource(R.string.update_latest)) },
             confirmButton = {
                 TextButton(onClick = onDismiss) {
@@ -106,7 +106,7 @@ fun UpdateDialog(
         )
         is UpdateUiState.Error -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.update_available_title)) },
+            title = { Text(stringResource(R.string.update_check_title)) },
             text = { Text(stringResource(state.messageRes)) },
             confirmButton = {
                 TextButton(onClick = onDismiss) {
