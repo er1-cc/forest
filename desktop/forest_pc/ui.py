@@ -5,6 +5,7 @@ from __future__ import annotations
 import calendar
 import html
 import re
+import threading
 from datetime import date
 
 from PySide6.QtCore import QObject, QPointF, QRectF, QSize, Qt, QTimer, Signal
@@ -24,6 +25,7 @@ from .store import (
     event_time_label, events_on, format_timestamp, month_title, new_pairing_code,
     short_date, tasks_on,
 )
+from .update import check_for_update
 
 # Palette
 BG = "#0B120E"
@@ -1241,6 +1243,13 @@ class Sidebar(QFrame):
         self.buttons[0].setChecked(True)
 
         layout.addStretch(1)
+        self.update_link = QLabel()
+        self.update_link.setTextFormat(Qt.TextFormat.RichText)
+        self.update_link.setOpenExternalLinks(True)
+        self.update_link.setWordWrap(True)
+        self.update_link.setStyleSheet("background: transparent;")
+        self.update_link.hide()
+        layout.addWidget(self.update_link)
         self.server_label = QLabel()
         self.server_label.setWordWrap(True)
         self.server_label.setStyleSheet(f"color: {MUTED}; font-size: 11px; background: transparent;")
@@ -1258,8 +1267,24 @@ class Sidebar(QFrame):
         for btn, key in zip(self.buttons, ("nav_calendar", "nav_todos", "nav_notes", "nav_sync")):
             btn.setText("   " + tr(lang, key))
         self.lang_btn.setText(tr(lang, "language_switch"))
+        self.refresh_update()
         self.refresh_server()
         self.group.idClicked.emit(self.group.checkedId()) if self.group.checkedId() >= 0 else None
+
+    def refresh_update(self):
+        info = self.window.update_info
+        if not info:
+            self.update_link.hide()
+            self.update_link.clear()
+            return
+        lang = self.window.lang
+        text = html.escape(tr(lang, "update_available", version=info["version"]))
+        url = html.escape(info["url"], quote=True)
+        self.update_link.setText(
+            f'<a href="{url}" style="color: {ACCENT_BRIGHT}; font-size: 12px; text-decoration: none;">{text}</a>'
+        )
+        self.update_link.setToolTip(tr(lang, "update_open"))
+        self.update_link.show()
 
     def refresh_server(self):
         lang = self.window.lang
@@ -1274,6 +1299,7 @@ class Sidebar(QFrame):
 
 class Bridge(QObject):
     synced = Signal(dict)
+    update_available = Signal(dict)
 
 
 class ForestWindow(QMainWindow):
@@ -1283,8 +1309,10 @@ class ForestWindow(QMainWindow):
         self.config = store.load_config()
         self.data = store.load_snapshot() or store.empty_snapshot()
         self.lang = lang or self.config.get("language") or self._language_from_data()
+        self.update_info = None
         self.bridge = Bridge(self)
         self.bridge.synced.connect(self._on_synced)
+        self.bridge.update_available.connect(self._on_update_available)
 
         self.server = server
         if self.server is None:
@@ -1324,6 +1352,22 @@ class ForestWindow(QMainWindow):
         self.stack.setCurrentIndex(0)
         self.sidebar.apply_language()
         self.apply_window_icon()
+        self.start_update_check()
+
+    def start_update_check(self):
+        threading.Thread(target=self._check_update, daemon=True).start()
+
+    def _check_update(self):
+        info = check_for_update()
+        if info:
+            try:
+                self.bridge.update_available.emit(info)
+            except RuntimeError:
+                pass
+
+    def _on_update_available(self, info: dict):
+        self.update_info = info
+        self.sidebar.refresh_update()
 
     def _language_from_data(self) -> str:
         lang = self.data.get("settings", {}).get("language", "system")

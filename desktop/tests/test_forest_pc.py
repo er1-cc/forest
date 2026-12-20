@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -19,6 +20,9 @@ from forest_pc.server import SyncServer  # noqa: E402
 from forest_pc.store import (  # noqa: E402
     BackupError, Store, events_on, normalize_rule, occurrence_starts, parse_backup,
     short_date, spans_on, tasks_on,
+)
+from forest_pc.update import (  # noqa: E402
+    RELEASES_LATEST_URL, check_for_update, is_newer_version, parse_update,
 )
 
 
@@ -62,6 +66,42 @@ def sample_backup():
         "holidayPrefs": [],
         "settings": {"language": "lt", "weekStart": "sunday", "theme": "dark"},
     }
+
+
+class UpdateTests(unittest.TestCase):
+    def test_version_compare(self):
+        self.assertTrue(is_newer_version("1.17", "1.16"))
+        self.assertTrue(is_newer_version("v1.16.1", "1.16"))
+        self.assertFalse(is_newer_version("1.16", "1.16"))
+        self.assertFalse(is_newer_version("1.15", "1.16"))
+        self.assertFalse(is_newer_version("not-a-version", "1.16"))
+
+    def test_parse_update_needs_newer_https_release(self):
+        payload = {
+            "tag_name": "v1.17",
+            "html_url": "https://github.com/er1-cc/forest/releases/tag/v1.17",
+        }
+        info = parse_update(payload, "1.16")
+        self.assertEqual(info["version"], "1.17")
+        self.assertEqual(info["url"], payload["html_url"])
+        self.assertIsNone(parse_update(payload, "1.17"))
+        self.assertIsNone(parse_update({"tag_name": "v1.17", "html_url": "http://bad"}, "1.16"))
+
+    def test_check_for_update_uses_release_feed(self):
+        body = json.dumps({
+            "tag_name": "v1.17",
+            "html_url": "https://github.com/er1-cc/forest/releases/tag/v1.17",
+        }).encode("utf-8")
+        response = mock.MagicMock()
+        response.status = 200
+        response.read.return_value = body
+        response.__enter__.return_value = response
+        with mock.patch("forest_pc.update.urllib.request.urlopen", return_value=response) as urlopen:
+            info = check_for_update("1.16")
+        self.assertEqual(urlopen.call_args[0][0].full_url, RELEASES_LATEST_URL)
+        self.assertEqual(info["version"], "1.17")
+        with mock.patch("forest_pc.update.urllib.request.urlopen", side_effect=OSError("offline")):
+            self.assertIsNone(check_for_update("1.16"))
 
 
 class StoreTests(unittest.TestCase):

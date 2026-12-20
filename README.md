@@ -4,9 +4,9 @@ Forest is an offline-first Android app for your calendar, to-dos, reminders and 
 
 ## Download
 
-Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.16.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
+Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.17.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
 
-For Linux, download `Forest-1.16-x86_64.AppImage`, make it executable and run it. See [Forest for Linux](#forest-for-linux).
+For Linux, download `Forest-1.17-x86_64.AppImage`, make it executable and run it. See [Forest for Linux](#forest-for-linux).
 
 ## Features
 
@@ -28,7 +28,7 @@ For Linux, download `Forest-1.16-x86_64.AppImage`, make it executable and run it
 
 Forest for Linux is a read-only desktop mirror in an AppImage. It shows the calendar, to-dos and notes from your phone. It does not edit them.
 
-1. Run `Forest-1.16-x86_64.AppImage` on your PC (x86_64 Linux with X11 or XWayland).
+1. Run `Forest-1.17-x86_64.AppImage` on your PC (x86_64 Linux with X11 or XWayland).
 2. Open the **Sync** page. The app shows the PC address, a 6-digit pairing code and "Listening on port 47821".
 3. Connect the phone and the PC to the same Wi-Fi network.
 4. On the phone, open Forest → Settings → Sync to PC. Enter the address and the code, then tap **Sync now**. Turn on **Auto sync** to send when Forest opens and after changes.
@@ -36,6 +36,8 @@ Forest for Linux is a read-only desktop mirror in an AppImage. It shows the cale
 Each sync replaces the PC data with the phone data. If another device already uses port 47821, the PC app tries the next 9 ports and shows the address it uses. The language on the PC follows the phone language (English or Lithuanian) until you change it with the language button in the sidebar. If your firewall blocks the connection, allow incoming TCP connections to the PC app on your local network.
 
 The PC app saves its data in `~/.local/share/forest-pc` (`forest.json` and `config.json`). Set `FOREST_PC_DATA_HOME` to use another folder. The connection is plain HTTP on the local network only.
+
+On start, Forest for Linux checks GitHub Releases for a newer version. If one exists, a link appears in the sidebar to open the release page.
 
 ## Build
 
