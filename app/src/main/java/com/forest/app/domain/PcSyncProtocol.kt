@@ -35,7 +35,7 @@ object PcSyncProtocol {
 
     fun syncUrl(normalizedAddress: String): String = normalizedAddress + PATH_SYNC
 
-    fun cleanCode(raw: String): String = raw.filter { it.isDigit() }.take(6)
+    fun cleanCode(raw: String): String = raw.filter { it in '0'..'9' }.take(6)
 
     private val stringField = Regex("\\\"([A-Za-z_]+)\\\"\\s*:\\s*\\\"((?:[^\\\"\\\\]|\\\\.)*)\\\"")
     private val intField = Regex("\\\"([A-Za-z_]+)\\\"\\s*:\\s*(-?\\d+)")

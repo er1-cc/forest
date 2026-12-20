@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from forest_pc.server import SyncServer  # noqa: E402
 from forest_pc.store import (  # noqa: E402
     BackupError, Store, events_on, normalize_rule, occurrence_starts, parse_backup,
-    spans_on, tasks_on,
+    short_date, spans_on, tasks_on,
 )
 
 
@@ -167,6 +167,10 @@ class RepeatTests(unittest.TestCase):
         self.assertFalse(spans_on(start, "yearly", end, date(2026, 12, 23)))
         self.assertFalse(spans_on(start, "yearly", end, date(2026, 12, 18)))
 
+    def test_short_date_uses_english_months(self):
+        self.assertEqual(short_date(date(2026, 12, 21), "en"), "21 Dec 2026")
+        self.assertEqual(short_date(date(2026, 12, 21), "lt"), "2026-12-21")
+
     def test_events_and_tasks_on_day(self):
         data = parse_backup(sample_backup())
         day = date(2026, 12, 21)  # Monday
@@ -232,6 +236,29 @@ class ServerTests(unittest.TestCase):
         loaded = self.store.load_snapshot()
         self.assertEqual(loaded["events"][0]["title"], "Dentist")
         self.assertEqual(loaded["syncedAt"], resp["syncedAt"])
+
+    def test_bad_code_reads_full_body_before_reply(self):
+        sock = socket.create_connection(("127.0.0.1", self.port), timeout=5)
+        try:
+            payload = b"x" * (1024 * 1024)
+            headers = (
+                "POST /api/sync HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                "X-Forest-Sync-Code: 000000\r\n"
+                f"Content-Length: {len(payload)}\r\n\r\n"
+            )
+            sock.sendall(headers.encode("ascii"))
+            sock.sendall(payload)
+            chunks = []
+            while True:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+            data = b"".join(chunks).decode("ascii", "replace")
+            self.assertIn("403", data.splitlines()[0])
+            self.assertIn("bad_code", data)
+        finally:
+            sock.close()
 
     def test_too_large_request(self):
         sock = socket.create_connection(("127.0.0.1", self.port), timeout=5)

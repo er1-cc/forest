@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from . import APP_NAME, __version__
 from .i18n import repeat_label, tr
-from .server import SyncServer, lan_ip
+from .server import SyncServer
 from .store import (
     DAY_NAMES_EN, DAY_NAMES_LT, MONTHS_EN, MONTHS_LT, WEEKDAYS_SHORT_EN,
     WEEKDAYS_SHORT_LT, Store, day_heading, event_color, event_occurrence_on,
@@ -282,7 +282,8 @@ class CalendarGrid(QWidget):
         header_font.setBold(True)
         p.setFont(header_font)
         for col in range(7):
-            p.setPen(QPen(QColor(MUTED if col < 5 else "#7C9184")))
+            is_weekend = date.fromordinal(start_ord + col).isoweekday() >= 6
+            p.setPen(QPen(QColor("#7C9184" if is_weekend else MUTED)))
             p.drawText(QRectF(col * col_w, 0, col_w, header_h - 6),
                        Qt.AlignmentFlag.AlignCenter, names[col])
 
@@ -888,7 +889,11 @@ class NotesPage(QWidget):
         if not notes:
             self.list.blockSignals(False)
             self.selected_id = None
-            self._show_note(None, no_notes=not data.get("notes"))
+            self._show_note(
+                None,
+                no_notes=not data.get("notes"),
+                no_matches=bool(self.search.text().strip()),
+            )
             return
         selected_row = 0
         for row, note in enumerate(notes):
@@ -917,11 +922,13 @@ class NotesPage(QWidget):
         note = next((n for n in notes if n["id"] == self.selected_id), None)
         self._show_note(note)
 
-    def _show_note(self, note, no_notes: bool = False):
+    def _show_note(self, note, no_notes: bool = False, no_matches: bool = False):
         lang = self.window.lang
         if note is None:
             if not self.window.data.get("syncedAt"):
                 text = tr(lang, "empty_hint")
+            elif no_matches:
+                text = tr(lang, "no_matches")
             elif no_notes:
                 text = tr(lang, "no_notes")
             else:
@@ -1043,7 +1050,7 @@ class SyncPage(QWidget):
         self.addr_edit = QLineEdit()
         self.addr_edit.setReadOnly(True)
         self.addr_edit.setCursorPosition(0)
-        self.        addr_edit.setStyleSheet(
+        self.addr_edit.setStyleSheet(
             "QLineEdit { font-family: monospace; font-size: 13px; background: #0B120E; border: 1px solid %s; "
             "border-radius: 10px; padding: 10px 10px; color: %s; }" % (BORDER, TEXT)
         )
@@ -1331,7 +1338,7 @@ class ForestWindow(QMainWindow):
             if addresses:
                 return addresses[0]
             return f"http://127.0.0.1:{self.server.port}"
-        return f"http://{lan_ip()}:47821"
+        return ""
 
     def show_page(self, index: int):
         if not (0 <= index < len(self.pages)):

@@ -400,7 +400,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             onDone(state)
             return
         }
-        PcSync.saveConfig(app, address, code)
         pcSyncState.value = PcSyncState.Syncing
         viewModelScope.launch {
             val state = withContext(Dispatchers.IO) {

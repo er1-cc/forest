@@ -50,6 +50,7 @@ def lan_ip() -> str:
 class _Handler(BaseHTTPRequestHandler):
     server_version = "ForestPC/" + __version__
     sys_version = ""
+    timeout = 30
 
     # -- helpers --------------------------------------------------------
     def log_message(self, fmt, *args):  # keep the terminal quiet
@@ -101,6 +102,12 @@ class _Handler(BaseHTTPRequestHandler):
 
         code = (self.headers.get(HEADER_CODE) or "").strip()
         if not forest.check_code(code):
+            # Read the small request body so the phone can finish sending and
+            # read the 403 reply (an early close can reset the connection).
+            try:
+                self.rfile.read(length)
+            except OSError:
+                pass
             self._send_json(403, {"ok": False, "error": "bad_code"})
             return
 

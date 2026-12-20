@@ -585,7 +585,7 @@ def day_heading(d: date, lang: str) -> str:
 def short_date(d: date, lang: str) -> str:
     if lang == "lt":
         return f"{d.year}-{d.month:02d}-{d.day:02d}"
-    return d.strftime("%d %b %Y")
+    return f"{d.day:02d} {MONTHS_EN[d.month - 1][:3]} {d.year}"
 
 
 def format_timestamp(ms, lang: str) -> str:

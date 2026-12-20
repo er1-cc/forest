@@ -25,6 +25,7 @@ class PcSyncProtocolTest {
             PcSyncProtocol.syncUrl(PcSyncProtocol.normalizeAddress("192.168.1.10"))
         )
         assertEquals("123456", PcSyncProtocol.cleanCode(" 12-34-5678 "))
+        assertEquals("456", PcSyncProtocol.cleanCode("\u0661\u0662\u0663456"))
     }
 
     @Test
