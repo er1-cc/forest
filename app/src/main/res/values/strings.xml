@@ -456,4 +456,25 @@
     <string name="widget_week_label">Week</string>
     <string name="widget_week_desc">This week at a glance</string>
     <string name="widget_add_event_desc">Add an event</string>
+
+    <!-- Sync to PC -->
+    <string name="settings_pc_sync">Sync to PC</string>
+    <string name="settings_pc_sync_text">Send your events, to-dos and notes to Forest for Linux. Run the PC app on the same Wi-Fi network, then enter the address and 6-digit code it shows. Each sync replaces the data on the PC with the data on this phone.</string>
+    <string name="settings_pc_address">PC address</string>
+    <string name="settings_pc_address_hint">192.168.1.10:47821</string>
+    <string name="settings_pc_code">Pairing code</string>
+    <string name="settings_pc_code_hint">6 digits</string>
+    <string name="settings_pc_sync_now">Sync now</string>
+    <string name="settings_pc_syncing">Syncing…</string>
+    <string name="settings_pc_auto">Auto sync</string>
+    <string name="settings_pc_auto_desc">Send when Forest opens and after changes, while the PC app is on.</string>
+    <string name="settings_pc_last_sync">Last sync: %1$s</string>
+    <string name="settings_pc_never">Not synced yet</string>
+    <string name="pc_success">Sent to PC</string>
+    <string name="pc_error_address">Enter the PC address.</string>
+    <string name="pc_error_code">Enter the 6-digit code.</string>
+    <string name="pc_error_bad_code">Wrong code. Check the code in the PC app.</string>
+    <string name="pc_error_unreachable">Cannot reach the PC. Check the address, Wi-Fi and that Forest is open on the PC.</string>
+    <string name="pc_error_server">The PC did not accept the data.</string>
+    <string name="pc_error_too_large">The data is too large to send.</string>
 </resources>

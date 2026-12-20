@@ -4,7 +4,9 @@ Forest is an offline-first Android app for your calendar, to-dos, reminders and 
 
 ## Download
 
-Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.14.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
+Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download the latest `Forest-1.15.apk`. Open the file on your Android phone and allow installing apps from your browser or file manager when asked.
+
+For Linux, download `Forest-1.15-x86_64.AppImage`, make it executable and run it. See [Forest for Linux](#forest-for-linux).
 
 ## Features
 
@@ -20,6 +22,20 @@ Go to [Releases](https://github.com/er1-cc/forest/releases/latest) and download 
 - **Backup:** export all events, to-dos, notes, holiday settings and app settings to one JSON file, then import it on a new phone. You can also export and import calendar files (.ics).
 - **App lock:** optional 4-digit PIN when Forest opens.
 - **Auto update:** on launch, Forest checks public GitHub Releases for a newer version. If one exists, it shows the release notes, downloads the APK, checks the signing key, and opens the Android installer. The launch check runs at most once a day, and you can choose "Skip this version". You can also tap "Check for updates" in Settings at any time.
+- **Sync to PC:** send events, to-dos and notes from the phone to Forest for Linux over the local Wi-Fi network. See [Forest for Linux](#forest-for-linux).
+
+## Forest for Linux
+
+Forest for Linux is a read-only desktop mirror in an AppImage. It shows the calendar, to-dos and notes from your phone. It does not edit them.
+
+1. Run `Forest-1.15-x86_64.AppImage` on your PC (x86_64 Linux with X11 or XWayland).
+2. Open the **Sync** page. The app shows the PC address, a 6-digit pairing code and "Listening on port 47821".
+3. Connect the phone and the PC to the same Wi-Fi network.
+4. On the phone, open Forest → Settings → Sync to PC. Enter the address and the code, then tap **Sync now**. Turn on **Auto sync** to send when Forest opens and after changes.
+
+Each sync replaces the PC data with the phone data. If another device already uses port 47821, the PC app tries the next 9 ports and shows the address it uses. The language on the PC follows the phone language (English or Lithuanian) until you change it with the language button in the sidebar. If your firewall blocks the connection, allow incoming TCP connections to the PC app on your local network.
+
+The PC app saves its data in `~/.local/share/forest-pc` (`forest.json` and `config.json`). Set `FOREST_PC_DATA_HOME` to use another folder. The connection is plain HTTP on the local network only.
 
 ## Build
 
@@ -48,6 +64,18 @@ The whole `signing/` folder is git-ignored. Never commit the keystore or its pas
 
 The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
 
+### Linux AppImage
+
+Requirements: Linux x86_64, `curl`, `tar` and `ldd`. The script downloads a standalone Python 3.12 runtime, PySide6-Essentials 6.12.1 and appimagetool, then packs them into the AppImage.
+
+```bash
+desktop/build_appimage.sh
+```
+
+The AppImage is written to `dist/Forest-<version>-x86_64.AppImage`. The build cache stays in `/tmp/forest-linux-build` (override with `FOREST_BUILD_DIR`).
+
+To run from source, install `PySide6-Essentials==6.12.1` and run `python3 -m forest_pc` from the `desktop` folder. Run the tests with `cd desktop && python3 -m unittest discover -s tests`.
+
 ## Signing key rule
 
 - The release key lives only in `signing/forest-release.jks` on the build machine and is ignored by git.
@@ -59,7 +87,7 @@ The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
 - `POST_NOTIFICATIONS`: show reminder notifications (Android 13+).
 - `RECEIVE_BOOT_COMPLETED`: restore alarms after restart.
 - `SCHEDULE_EXACT_ALARM`: deliver reminders at the set time (falls back to normal alarms if not allowed).
-- `INTERNET`: check public GitHub Releases for app updates and download the update APK. Used for nothing else.
+- `INTERNET`: check public GitHub Releases for app updates and download the update APK, and connect to the Forest for Linux app on your local Wi-Fi network.
 - `REQUEST_INSTALL_PACKAGES`: open the Android installer for a downloaded update after you tap Install.
 
 ## Project layout
@@ -72,4 +100,7 @@ The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
 - `app/src/main/java/com/forest/app/update`: update check, APK download, signature check and installer launch.
 - `app/src/test`: unit tests for holiday and reminder logic.
 - `.github/workflows/android.yml`: runs tests, lint and a debug build on each push and pull request.
-- `dist/`: signed release APKs. The latest one is also attached to the Releases tab.
+- `desktop/forest_pc`: Forest for Linux app (Python 3, PySide6), store, local sync server, EN/LT strings and UI.
+- `desktop/tests`: unit tests for the Linux app store, repeat rules and sync server.
+- `desktop/build_appimage.sh`: builds the Linux AppImage with a bundled Python and Qt.
+- `dist/`: signed release APKs and the Linux AppImage. The latest ones are also attached to the Releases tab.

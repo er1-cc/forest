@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Forest
+Comment=Read-only mirror of events, to-dos and notes from Forest on your phone
+Comment[lt]=Tik skaitoma telefono „Forest“ įvykių, užduočių ir užrašų kopija
+Exec=forest-pc
+Icon=forest-pc
+Terminal=false
+Categories=Office;Calendar;
+StartupWMClass=forest-pc

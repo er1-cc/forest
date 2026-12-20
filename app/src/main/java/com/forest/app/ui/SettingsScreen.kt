@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,17 +71,22 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.forest.app.BuildConfig
 import com.forest.app.MainViewModel
+import com.forest.app.PcSyncState
 import com.forest.app.R
 import com.forest.app.data.AppLock
 import com.forest.app.data.AppSettings
 import com.forest.app.data.LocaleHelper
+import com.forest.app.data.PcSync
+import com.forest.app.domain.PcSyncProtocol
 import com.forest.app.domain.ReminderRules
 import com.forest.app.reminders.NotificationHelper
 import com.forest.app.reminders.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.DateFormat
 import java.time.LocalDate
+import java.util.Date
 
 internal tailrec fun Context.findActivity(): ComponentActivity? = when (this) {
     is ComponentActivity -> this
@@ -107,6 +114,12 @@ fun SettingsScreen(
     var lockEnabled by remember { mutableStateOf(AppLock.isEnabled(context)) }
     var pinDialogMode by remember { mutableStateOf<String?>(null) }
     val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val pcConfig = remember { PcSync.config(context) }
+    var pcAddress by remember { mutableStateOf(pcConfig.address) }
+    var pcCode by remember { mutableStateOf(pcConfig.code) }
+    var pcAutoSync by remember { mutableStateOf(pcConfig.autoSync) }
+    var pcLastSync by remember { mutableStateOf(pcConfig.lastSyncAt) }
+    val pcSyncState by viewModel.pcSyncState.collectAsState()
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -695,6 +708,140 @@ fun SettingsScreen(
             }
         }
 
+        // Sync to PC
+        item {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                SectionTitle(stringResource(R.string.settings_pc_sync))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_pc_sync_text),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedTextField(
+                            value = pcAddress,
+                            onValueChange = { pcAddress = it },
+                            label = { Text(stringResource(R.string.settings_pc_address)) },
+                            placeholder = { Text(stringResource(R.string.settings_pc_address_hint)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = pcCode,
+                            onValueChange = { pcCode = PcSyncProtocol.cleanCode(it) },
+                            label = { Text(stringResource(R.string.settings_pc_code)) },
+                            placeholder = { Text(stringResource(R.string.settings_pc_code_hint)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_pc_auto),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_pc_auto_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Switch(
+                                checked = pcAutoSync,
+                                onCheckedChange = { checked ->
+                                    if (checked) {
+                                        val address = PcSyncProtocol.normalizeAddress(pcAddress)
+                                        val code = PcSyncProtocol.cleanCode(pcCode)
+                                        if (address.isEmpty()) {
+                                            Toast.makeText(context, R.string.pc_error_address, Toast.LENGTH_SHORT).show()
+                                        } else if (code.length != 6) {
+                                            Toast.makeText(context, R.string.pc_error_code, Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            pcAddress = address
+                                            pcCode = code
+                                            PcSync.saveConfig(context, address, code)
+                                            pcAutoSync = true
+                                            viewModel.setPcAutoSync(true)
+                                        }
+                                    } else {
+                                        pcAutoSync = false
+                                        viewModel.setPcAutoSync(false)
+                                    }
+                                }
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                viewModel.syncToPc(pcAddress, pcCode) { state ->
+                                    when (state) {
+                                        is PcSyncState.Done -> {
+                                            pcLastSync = state.syncedAt
+                                            pcAddress = PcSync.config(context).address
+                                            pcCode = PcSync.config(context).code
+                                            Toast.makeText(context, R.string.pc_success, Toast.LENGTH_SHORT).show()
+                                        }
+                                        is PcSyncState.Error -> Toast.makeText(
+                                            context,
+                                            context.getString(pcSyncErrorRes(state.reason)),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        else -> Unit
+                                    }
+                                }
+                            },
+                            enabled = pcSyncState != PcSyncState.Syncing,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (pcSyncState == PcSyncState.Syncing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(
+                                stringResource(
+                                    if (pcSyncState == PcSyncState.Syncing) R.string.settings_pc_syncing
+                                    else R.string.settings_pc_sync_now
+                                )
+                            )
+                        }
+                        val statusText: String = when (val state = pcSyncState) {
+                            is PcSyncState.Syncing -> stringResource(R.string.settings_pc_syncing)
+                            is PcSyncState.Error -> stringResource(pcSyncErrorRes(state.reason))
+                            is PcSyncState.Done -> stringResource(R.string.settings_pc_last_sync, formatPcSyncTime(state.syncedAt))
+                            else -> if (pcLastSync > 0) {
+                                stringResource(R.string.settings_pc_last_sync, formatPcSyncTime(pcLastSync))
+                            } else {
+                                stringResource(R.string.settings_pc_never)
+                            }
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (pcSyncState is PcSyncState.Error) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
         // Calendar files (.ics)
         item {
             Column(modifier = Modifier.padding(top = 6.dp)) {
@@ -882,6 +1029,18 @@ fun SettingsScreen(
         )
     }
 }
+
+private fun pcSyncErrorRes(reason: String): Int = when (reason) {
+    "address" -> R.string.pc_error_address
+    "code" -> R.string.pc_error_code
+    "bad_code" -> R.string.pc_error_bad_code
+    "too_large" -> R.string.pc_error_too_large
+    "unreachable" -> R.string.pc_error_unreachable
+    else -> R.string.pc_error_server
+}
+
+private fun formatPcSyncTime(at: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(at))
 
 @Composable
 private fun PinField(labelRes: Int, value: String, onValueChange: (String) -> Unit) {

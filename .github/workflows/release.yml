@@ -1,4 +1,4 @@
-name: Attach APK to release
+name: Attach release files
 
 on:
   push:
@@ -14,19 +14,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Attach signed APK to release
+      - name: Attach APK and AppImage to release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          files=()
           apk="dist/Forest-${version}.apk"
-          if [ ! -f "$apk" ]; then
-            echo "No APK $apk to attach."
+          appimage="dist/Forest-${version}-x86_64.AppImage"
+          [ -f "$apk" ] && files+=("$apk")
+          [ -f "$appimage" ] && files+=("$appimage")
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No release files for ${version} to attach."
             exit 0
           fi
           if gh release view "v${version}" >/dev/null 2>&1; then
-            gh release upload "v${version}" "$apk" --clobber
-            echo "Attached $apk to v${version}."
+            gh release upload "v${version}" "${files[@]}" --clobber
+            echo "Attached ${files[*]} to v${version}."
           else
             echo "No release for v${version} yet."
           fi

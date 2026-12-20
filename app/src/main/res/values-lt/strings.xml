@@ -466,4 +466,25 @@
     <string name="widget_week_label">Savaitė</string>
     <string name="widget_week_desc">Ši savaitė iš karto</string>
     <string name="widget_add_event_desc">Pridėti įvykį</string>
+
+    <!-- Sync to PC -->
+    <string name="settings_pc_sync">Sinchronizuoti su kompiuteriu</string>
+    <string name="settings_pc_sync_text">Siųskite įvykius, užduotis ir užrašus į „Forest for Linux“. Paleiskite kompiuterio programą tame pačiame Wi-Fi tinkle ir įveskite joje rodomą adresą bei 6 skaitmenų kodą. Kiekviena sinchronizacija pakeičia kompiuterio duomenis šio telefono duomenimis.</string>
+    <string name="settings_pc_address">Kompiuterio adresas</string>
+    <string name="settings_pc_address_hint">192.168.1.10:47821</string>
+    <string name="settings_pc_code">Susiejimo kodas</string>
+    <string name="settings_pc_code_hint">6 skaitmenys</string>
+    <string name="settings_pc_sync_now">Sinchronizuoti dabar</string>
+    <string name="settings_pc_syncing">Sinchronizuojama…</string>
+    <string name="settings_pc_auto">Automatinė sinchronizacija</string>
+    <string name="settings_pc_auto_desc">Siųsti atidarius „Forest“ ir po pakeitimų, kai kompiuterio programa įjungta.</string>
+    <string name="settings_pc_last_sync">Paskutinė sinchronizacija: %1$s</string>
+    <string name="settings_pc_never">Dar nesusinchronizuota</string>
+    <string name="pc_success">Išsiųsta į kompiuterį</string>
+    <string name="pc_error_address">Įveskite kompiuterio adresą.</string>
+    <string name="pc_error_code">Įveskite 6 skaitmenų kodą.</string>
+    <string name="pc_error_bad_code">Neteisingas kodas. Patikrinkite kompiuterio programos kodą.</string>
+    <string name="pc_error_unreachable">Nepavyksta pasiekti kompiuterio. Patikrinkite adresą, Wi-Fi ir ar kompiuteryje atidaryta „Forest“.</string>
+    <string name="pc_error_server">Kompiuteris nepriėmė duomenų.</string>
+    <string name="pc_error_too_large">Duomenys per dideli siųsti.</string>
 </resources>

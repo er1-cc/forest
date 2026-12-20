@@ -11,8 +11,10 @@ import com.forest.app.data.EventEntity
 import com.forest.app.data.HolidayPrefEntity
 import com.forest.app.data.LocaleHelper
 import com.forest.app.data.NoteEntity
+import com.forest.app.data.PcSync
 import com.forest.app.data.TaskEntity
 import com.forest.app.domain.IcsCodec
+import com.forest.app.domain.PcSyncProtocol
 import com.forest.app.domain.ReminderRules
 import com.forest.app.domain.RepeatRules
 import com.forest.app.reminders.ReminderScheduler
@@ -22,12 +24,17 @@ import com.forest.app.update.UpdateUiState
 import com.forest.app.update.UpdateVerificationException
 import com.forest.app.widgets.WidgetUpdater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -37,6 +44,13 @@ data class UndoAction(
     val messageRes: Int,
     val restore: suspend () -> Unit
 )
+
+sealed interface PcSyncState {
+    object Idle : PcSyncState
+    object Syncing : PcSyncState
+    data class Done(val syncedAt: Long, val events: Int, val tasks: Int, val notes: Int) : PcSyncState
+    data class Error(val reason: String) : PcSyncState
+}
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ForestApp
@@ -61,6 +75,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val updateState: MutableStateFlow<UpdateUiState> = MutableStateFlow(UpdateUiState.Idle)
     val undo: MutableStateFlow<UndoAction?> = MutableStateFlow(null)
+    val pcSyncState: MutableStateFlow<PcSyncState> = MutableStateFlow(PcSyncState.Idle)
+    private val pcSyncMutex = Mutex()
+
+    init {
+        // Auto sync: push to the PC app shortly after the app opens and after every data change.
+        viewModelScope.launch {
+            combine(events, tasks, notes, holidayPrefs, settings) { _, _, _, _, _ -> Unit }
+                .collectLatest {
+                    delay(2500)
+                    autoSyncToPc()
+                }
+        }
+    }
 
     private suspend fun offerUndo(messageRes: Int, restore: suspend () -> Unit) {
         withContext(Dispatchers.Main) {
@@ -321,20 +348,73 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshEverything()
     }
 
+    private suspend fun buildBackupJson(): String = BackupCodec.encode(
+        BackupData(
+            events = db.eventDao().getAll(),
+            tasks = db.taskDao().getAll(),
+            notes = db.noteDao().getAll(),
+            holidayPrefs = db.holidayPrefDao().getAll(),
+            settings = container.settings.get()
+        )
+    )
+
     fun exportBackup(onResult: (String?) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val text = runCatching {
-                BackupCodec.encode(
-                    BackupData(
-                        events = db.eventDao().getAll(),
-                        tasks = db.taskDao().getAll(),
-                        notes = db.noteDao().getAll(),
-                        holidayPrefs = db.holidayPrefDao().getAll(),
-                        settings = container.settings.get()
-                    )
-                )
-            }.getOrNull()
+            val text = runCatching { buildBackupJson() }.getOrNull()
             withContext(Dispatchers.Main) { onResult(text) }
+        }
+    }
+
+    private suspend fun pushToPc(address: String, code: String): PcSyncState {
+        val payload = runCatching { buildBackupJson() }.getOrNull()
+            ?: return PcSyncState.Error("server")
+        val result = PcSync.push(app, address, code, payload)
+        return if (result.ok) {
+            PcSyncState.Done(result.syncedAt, result.events, result.tasks, result.notes)
+        } else {
+            PcSyncState.Error(result.error ?: "server")
+        }
+    }
+
+    private suspend fun autoSyncToPc() {
+        val config = PcSync.config(app)
+        if (!config.autoSync || config.address.isEmpty() || config.code.length != 6) return
+        val state = withContext(Dispatchers.IO) {
+            pcSyncMutex.withLock { pushToPc(config.address, config.code) }
+        }
+        withContext(Dispatchers.Main) { pcSyncState.value = state }
+    }
+
+    fun syncToPc(addressRaw: String, codeRaw: String, onDone: (PcSyncState) -> Unit) {
+        val address = PcSyncProtocol.normalizeAddress(addressRaw)
+        val code = PcSyncProtocol.cleanCode(codeRaw)
+        if (address.isEmpty()) {
+            val state = PcSyncState.Error("address")
+            pcSyncState.value = state
+            onDone(state)
+            return
+        }
+        if (code.length != 6) {
+            val state = PcSyncState.Error("code")
+            pcSyncState.value = state
+            onDone(state)
+            return
+        }
+        PcSync.saveConfig(app, address, code)
+        pcSyncState.value = PcSyncState.Syncing
+        viewModelScope.launch {
+            val state = withContext(Dispatchers.IO) {
+                pcSyncMutex.withLock { pushToPc(address, code) }
+            }
+            pcSyncState.value = state
+            onDone(state)
+        }
+    }
+
+    fun setPcAutoSync(enabled: Boolean) {
+        PcSync.setAutoSync(app, enabled)
+        if (enabled) {
+            viewModelScope.launch { autoSyncToPc() }
         }
     }
 
